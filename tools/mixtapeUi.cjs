@@ -15,7 +15,7 @@ app.whenReady().then(async()=>{
   const fixture=readFileSync('tools/apogee-ui-preview.html','utf8').replace('<script>/* Mixtape:',`<script>window.__mixLaunches=[];window.__mixHandlers=[];window.apogee={onRun:fn=>window.__mixHandlers.push(fn),launchScenario:async name=>{window.__mixLaunches.push(name);return {ok:true};}};/* Mixtape:`);
   assert.ok(fixture.includes('window.__mixHandlers=[]'));
   writeFileSync(join(output,'fixture.html'),fixture);await win.loadFile(join(output,'fixture.html'));await settle();
-  await click('.tab[data-screen="mixtape"]');
+  await run(`openScreen('mixtape')`);
   assert.equal(await run(`document.querySelectorAll('.mix-track').length`),6);
   for(const [width,height] of [[1440,1080],[940,640],[600,900]]) {
     win.setSize(width,height);await settle();

@@ -131,6 +131,7 @@ src/core/
   consistency/               day-to-day consistency floor and reporting
   sync/                      Steam sign-in and run upload
   report/                    local profile, weakness map, UI snapshot
+  aim/                       the aim coach: how a run was played, what to fix, the session
 src/app/                     Electron main, preload bridge, renderer
 supabase/                    migrations, seed, edge functions
 tools/                       build-time data extraction and preflight
@@ -348,6 +349,19 @@ offline from committed data.
 Resolution refuses to guess: an ambiguous name (`"Voltaic"` matches S3, S4, S5, S5.5)
 resolves to nothing rather than silently tracking the wrong season.
 
+## The aim coach
+
+Today opens on one thing to work on and a session to do it with. The coach reads how your
+runs were played (accuracy, pace, pauses, fade) from the stats files, compares you with
+your own past, picks one of the six skills, and runs a 15 to 60 minute session: warm-up,
+drills, a mixed block, and a called shot. It moves on by itself as runs land.
+
+What it believes about aiming, how sure it is of each belief and where each came from is in
+[docs/aim-theory.md](docs/aim-theory.md), and in the app under Theory. It is local only: it
+uploads nothing and has no part in rating or settlement.
+
+The menu has five places: Today, Train, Compete, Progress and Theory. Keys 1 to 5 open them.
+
 ## Practice: the season without the queue
 
 The season is a benchmark, and grinding it should not require an opponent. The Season
@@ -442,7 +456,7 @@ That mirrors the server-side rule: the layer that can be tampered with is never 
 layer that decides anything.
 
 The renderer runs with a CSP, context isolation on, and no Node access. Its preload
-exposes 67 named methods and no generic "invoke any channel" escape hatch.
+exposes 108 named methods and no generic "invoke any channel" escape hatch.
 
 The file watcher waits for a file's size to stop changing before parsing. KovaaK's
 writes stat files progressively, so parsing on the first filesystem event yields a

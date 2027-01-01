@@ -41,6 +41,8 @@ async function waitFor(source: string) {
   }
   throw new Error(`UI condition timed out: ${source}`);
 }
+/** The rail folds, so a screen's own tab is not always on show. */
+const go = (screen: string) => evaluate(`openScreen(${JSON.stringify(screen)})`);
 async function click(selector: string) {
   const found = await evaluate<boolean>(`(()=>{const el=document.querySelector(${JSON.stringify(selector)}); if(!el||el.disabled||!el.checkVisibility())return false;el.click();return true})()`);
   assert.ok(found, `Missing or disabled control ${selector}`);
@@ -87,7 +89,7 @@ app.whenReady().then(async () => {
   for (const [width,height] of screenSizes) {
     win.setSize(width,height);
     for (const screen of screens) {
-      await click(`.tab[data-screen="${screen}"]`);
+      await go(screen);
       await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
       const layout = await evaluate<{active:boolean, text:number, overflow:number}>(`(()=>{const panel=document.getElementById('screen-${screen}'), scroller=document.querySelector('.scroll');return {active:panel.classList.contains('active'),text:panel.textContent.trim().length,overflow:scroller.scrollWidth-scroller.clientWidth}})()`);
       assert.ok(layout.active && layout.text > 0, `${screen} has no visible content`);
@@ -103,7 +105,7 @@ app.whenReady().then(async () => {
   }
   if (screenSizes.length) console.log(`PASS: ${screens.length} application screens render without page overflow at three window sizes.`);
   win.setSize(1440,1080);
-  await click('.tab[data-screen="expedition"]');
+  await go('expedition');
   await evaluate(`document.getElementById('app').hidden=true; document.getElementById('empty').hidden=false`);
   assert.ok(await evaluate(`document.getElementById('expeditionRoot').checkVisibility()`), 'Expedition onboarding must work without a first stats snapshot');
   assert.equal(await evaluate(`getComputedStyle(document.getElementById('empty')).display`), 'none');
@@ -309,9 +311,9 @@ app.whenReady().then(async () => {
   for(let i=0;i<3;i++){await click('[data-page="collection"]');await click('[data-page="map"]');}
   assert.ok(await evaluate(`document.querySelector('.cosmic-canvas')===window.__cosmicTestCanvas`),'Map and hangar reuse their renderer');
   assert.equal(await evaluate(`window.ApogeeCosmic.inspect().geometries`),geometryCount,'Page changes do not accumulate geometry');
-  await click('.tab[data-screen="profile"]');
+  await go('profile');
   await waitFor(`!window.ApogeeCosmic.inspect().animating`);
-  await click('.tab[data-screen="expedition"]');
+  await go('expedition');
   await waitFor(`window.ApogeeCosmic.inspect().animating`);
   // Simulate context loss through the browser event so fallback can be checked deterministically.
   await evaluate(`document.querySelector('.cosmic-canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true}))`);

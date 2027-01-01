@@ -32,12 +32,15 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSy
 import { dirname, join } from "node:path";
 
 import { dataFile } from "../dataDir.ts";
+import { packMechanics, readMechanics, unpackMechanics, type Mechanics, type PackedMechanics } from "../aim/mechanics.ts";
 import { checkConsistency, type ScoreModel, type WeaponScoreModel } from "../verify/consistency.ts";
 import { parseStatsFile, type ParsedRun } from "./parseStatsFile.ts";
 
 export interface StatsFileRun extends Pick<ParsedRun, "scenario" | "score" | "playedAt" | "challengeStart"> {
   /** Whether the file is internally consistent (verify/consistency.ts). */
   coherent: boolean;
+  /** How the run was played (aim/mechanics.ts): nine numbers, kept in place of the kill table. */
+  mech: Mechanics;
 }
 
 const SETTLE_MS = 400;
@@ -81,6 +84,7 @@ function parseInto(dir: string, file: string): boolean {
         scoreModel: models!.models?.[r.scenario],
         weaponScoreModel: models!.weaponModels?.[r.scenario],
       }).coherent,
+      mech: readMechanics(r),
     });
     unsaved++;
     return true;
@@ -178,11 +182,11 @@ export function isPrimed(dir: string): boolean {
 // ---------------------------------------------------------------------------
 
 interface DiskCache {
-  version: 1;
+  version: 2;
   key: string;
   dir: string;
-  /** [file, scenario, score, playedAt ms or null, challengeStart, coherent 1/0] */
-  runs: [string, string, number, number | null, string | null, 0 | 1][];
+  /** [file, scenario, score, playedAt ms or null, challengeStart, coherent 1/0, mechanics] */
+  runs: [string, string, number, number | null, string | null, 0 | 1, PackedMechanics][];
 }
 
 /** Keep parsed runs at `path` between sessions, valid only under the same `key`. */
@@ -194,14 +198,15 @@ function loadDiskCache(dir: string): void {
   if (!disk) return;
   try {
     const data = JSON.parse(readFileSync(disk.path, "utf8")) as DiskCache;
-    if (data.version !== 1 || data.key !== disk.key || data.dir !== dir || !Array.isArray(data.runs)) return;
-    for (const [file, scenario, score, playedAt, challengeStart, coherent] of data.runs) {
+    if (data.version !== 2 || data.key !== disk.key || data.dir !== dir || !Array.isArray(data.runs)) return;
+    for (const [file, scenario, score, playedAt, challengeStart, coherent, mech] of data.runs) {
       parsed.set(file, {
         scenario,
         score,
         playedAt: playedAt === null ? null : new Date(playedAt),
         challengeStart,
         coherent: coherent === 1,
+        mech: unpackMechanics(mech),
       });
     }
   } catch {
@@ -220,12 +225,12 @@ export function saveDiskCache(): boolean {
   const runs: DiskCache["runs"] = [];
   for (const [file, r] of parsed) {
     if (!present.has(file)) continue;
-    runs.push([file, r.scenario, r.score, r.playedAt ? r.playedAt.getTime() : null, r.challengeStart, r.coherent ? 1 : 0]);
+    runs.push([file, r.scenario, r.score, r.playedAt ? r.playedAt.getTime() : null, r.challengeStart, r.coherent ? 1 : 0, packMechanics(r.mech)]);
   }
   try {
     mkdirSync(dirname(disk.path), { recursive: true });
     const tmp = `${disk.path}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ version: 1, key: disk.key, dir: parsedDir, runs } satisfies DiskCache));
+    writeFileSync(tmp, JSON.stringify({ version: 2, key: disk.key, dir: parsedDir, runs } satisfies DiskCache));
     renameSync(tmp, disk.path);
     unsaved = 0;
     return true;

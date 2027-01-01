@@ -826,18 +826,6 @@ function paintQueueJourney(state) {
     ? 'Looking for an opponent' : state === 'held' ? 'Match ready · play in KovaaK’s' : 'Choose a category';
 }
 
-function renderCommandFocus(data) {
-  const host = $('commandFocus');
-  if (!host) return;
-  const category = data.categories.find(c => c.name === data.weakest);
-  host.hidden = !category;
-  if (!category) return;
-  $('commandFocusName').textContent = category.name;
-  $('commandFocusDetail').textContent = category.rankName
-    ? category.rankName + ' · your lowest category standing' : 'Unranked · build your first baseline';
-  $('commandFocusOpen').onclick = () => openScreen('profile');
-}
-
 /**
  * Who took a round. The server's own call when it made one (rounds format, decided on raw
  * score); otherwise read from the stored deltas, which is how a mean-delta match and the
@@ -1228,7 +1216,6 @@ function render(data) {
     : "Play any " + data.benchmark.name + " scenario to be placed.";
 
   renderClimb(data);
-  renderCommandFocus(data);
   prepareScrollRegions();
   renderCategories(data);
   renderPool(data);
@@ -1928,7 +1915,7 @@ function renderCategories(data) {
     b.style.setProperty('--discipline', d.ink);
     b.innerHTML = '<svg class="cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d.path + '</svg>' +
       '<span><span class="cat-name">' + esc(name === "Any" ? "All categories" : name) +
-      (name === data.weakest ? '<span class="cat-weak">Focus</span>' : '') +
+      (name === data.weakest ? '<span class="cat-weak">Lowest</span>' : '') +
       '</span><span class="cat-description">' + d.cue + '</span></span><span class="cat-check" aria-hidden="true"></span>';
     b.setAttribute("aria-label", name === data.weakest ? name + ", your weakest category" : name === "Any" ? "All categories" : name);
     b.setAttribute("aria-pressed", String(name === selectedCategory));
@@ -7924,6 +7911,8 @@ function renderSettled(s) {
   hasRealResult = true;
   renderDebrief(s.rounds || [], s.tournament ? 'Tournament set · ranked rating unchanged' : s.verdict === 'void' ? 'Voided set · no rating change' : s.seeding || s.verdict == null ? 'Recorded set · no opponent result' : 'Settled match · server result');
   renderRematch(s);
+  // Lifted into Node by tools/validatePresentation.mjs, where there is no window.
+  if (typeof window !== 'undefined') window.ApogeeCoach?.debrief(s.rounds || []);
 
   // A seeding match has no opponent and therefore no verdict. Without this it fell
   // through to the losing branch and announced DEFEAT in red over three runs that beat
@@ -8105,37 +8094,6 @@ function renderCoverage(data) {
 }
 
 function renderProfile(data) {
-  // With nothing played there is no weakest category, only an unplayed one.
-  const played = data.categories.filter((c) => c.energy > 0);
-  $("weakNote").textContent = played.length < 2
-    ? "Not enough runs yet to compare categories"
-    : data.weakest + " is your weakest category";
-
-  const maxEnergy = Math.max.apply(null, data.categories.map((c) => c.energy));
-  const wmap = $("wmap");
-  wmap.textContent = "";
-
-  data.categories.forEach((cat) => {
-    // Flat, not a gradient fading up from 25% alpha.
-    //
-    // The bar is a measurement - this category's energy against the strongest one - and
-    // a bar that is dark at the start and full at the end reads as though the left half
-    // counts for less than the right half. It does not. The three of these were also the
-    // only gradients left in the client, and being written as an inline style is the
-    // reason `npm run audit:look` never saw them.
-    const ink = legibleOnDark(rankColor(data, cat.rankName, cat), RANK_TEXT_CONTRAST);
-    const row = document.createElement("div");
-    row.className = "wrow";
-    row.innerHTML =
-      '<div class="lbl"><svg class="discipline-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">' + disciplineOf(cat.name).path + '</svg><span>' + esc(cat.name) + "</span></div>" +
-      '<div class="wtrack"><div class="wfill" style="width:' +
-        ((cat.energy / maxEnergy) * 100).toFixed(1) +
-        "%;background:" + esc(ink) + '"></div></div>' +
-      '<div class="wval"><span class="wenergy">' + num(cat.energy) + '</span>' +
-        '<span style="color:' + esc(ink) + '">' + esc(cat.rankName || "—") + "</span></div>";
-    wmap.append(row);
-  });
-
   const body = $("scenBody");
   settled(body);
   body.textContent = "";
@@ -9661,12 +9619,16 @@ function restoreScreen() {
 }
 
 /** Screens that work before any stats are read. */
-const STANDALONE_SCREENS = new Set(["home", "scenarios", "mixtape", "expedition"]);
+const STANDALONE_SCREENS = new Set(["home", "scenarios", "mixtape", "expedition", "theory"]);
 // The scenario pool exists before the first personal score does.
 $('app').before($('screen-scenarios'));
+// So does the theory: it is worth reading before there is anything to measure.
+$('app').before($('screen-theory'));
 /** Set while a locked tab sends the player back to the folder card, which is behind Queue. */
 let showingFolderCard = false;
 const screenScroll = new Map();
+/** The screen last used in each group of the rail. */
+const hubScreens = new Map();
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.id ||= "nav-" + tab.dataset.screen;
@@ -9733,6 +9695,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
     // The orb field reads this to decide how far to lift on this screen. Set here
     // rather than in each caller because every route into a tab goes through .click().
     document.body.dataset.screen = tab.dataset.screen;
+    foldNav();
     scroll.scrollTop = screenScroll.get(tab.dataset.screen) || 0;
     rememberScreen(tab.dataset.screen);
     // Drawn on the way in rather than at boot: the editors are cheap to build and stale
@@ -9770,20 +9733,50 @@ restoreScreen();
  * everything after it, and a tooltip that lies is worse than none.
  */
 function numberTabs() {
-  const tabs = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden);
-  tabs.forEach((tab, i) => {
-    const label = tab.querySelector(".tab-label");
-    const name = label ? label.textContent : "";
-    tab.setAttribute("aria-label", name);
-    const key = i < 9 ? String(i + 1) : "";
-
-    const cap = tab.querySelector(".tab-key");
-    if (cap) cap.textContent = key;
-
-    tab.title = key ? name + " · press " + key : name;
+  document.querySelectorAll(".tab, .nav-hub").forEach((el) => {
+    const name = el.querySelector(".tab-label")?.textContent || "";
+    el.setAttribute("aria-label", name);
+    el.title = name;
+    const cap = el.querySelector(".tab-key");
+    if (cap) cap.textContent = "";
+  });
+  navStops().slice(0, 9).forEach((el, i) => {
+    const cap = el.querySelector(".tab-key");
+    if (cap) cap.textContent = String(i + 1);
+    el.title += " · press " + (i + 1);
   });
 }
 
+/** What the rail shows when every group is folded, in order: single screens and groups. */
+function navStops() {
+  return [...document.querySelectorAll(".nav > .tab, .nav > .nav-group > .nav-hub")].filter((el) => !el.hidden);
+}
+
+/**
+ * The rail holds five places, not fifteen. Three of them are groups, and only the one the
+ * player is in is unfolded. Opening a group goes straight to the screen last used in it,
+ * so a folded group is never an extra click on the way to somewhere.
+ */
+function foldNav() {
+  const here = document.querySelector('.tab[aria-selected="true"]');
+  // A rank's band page has no place of its own on the rail; it belongs to Ranks.
+  const home = here?.dataset.screen === "band" ? document.querySelector('.tab[data-screen="ranks"]') : here;
+  document.querySelectorAll(".nav-group").forEach((group) => {
+    const open = group.contains(home);
+    group.classList.toggle("open", open);
+    group.querySelector(".nav-hub").setAttribute("aria-expanded", String(open));
+    if (open) hubScreens.set(group.dataset.hub, home.dataset.screen);
+  });
+}
+document.querySelectorAll(".nav-hub").forEach((hub) => {
+  hub.addEventListener("click", () => {
+    const group = hub.closest(".nav-group");
+    const last = hubScreens.get(group.dataset.hub);
+    const tab = [...group.querySelectorAll(".tab")].find((t) => t.dataset.screen === last) || group.querySelector(".tab");
+    tab.click();
+  });
+});
+foldNav();
 numberTabs();
 
 /**
@@ -9828,11 +9821,14 @@ document.addEventListener("keydown", (e) => {
   if (modal && !modal.hidden) return;
   if (document.querySelector('dialog[open]')) return;
 
-  const tabs = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden);
+  // The arrows walk what can be seen: a folded group is passed over as one stop.
+  const tabs = [...document.querySelectorAll(".nav .tab, .nav .nav-hub")]
+    .filter((tab) => !tab.hidden && tab.getClientRects().length &&
+      !(tab.classList.contains("nav-hub") && tab.getAttribute("aria-expanded") === "true"));
   if (tabs.length === 0) return;
 
   if (/^[1-9]$/.test(e.key)) {
-    const tab = tabs[Number(e.key) - 1];
+    const tab = navStops()[Number(e.key) - 1];
     if (tab) {
       tab.click();
       e.preventDefault();
@@ -9844,11 +9840,11 @@ document.addEventListener("keydown", (e) => {
   // right stay wired for anyone who learned them when the tabs were a strip.
   if (target?.closest(".nav") && (e.key === "ArrowLeft" || e.key === "ArrowRight" ||
       e.key === "ArrowUp" || e.key === "ArrowDown")) {
-    const here = tabs.indexOf(target.closest(".tab"));
+    const here = tabs.indexOf(target.closest(".tab, .nav-hub"));
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
     const next = tabs[(Math.max(0, here) + step + tabs.length) % tabs.length];
     next.click();
-    next.focus();
+    (next.classList.contains("nav-hub") ? document.querySelector('.tab[aria-selected="true"]') : next)?.focus();
     e.preventDefault();
   }
   if (target?.closest('.nav') && (e.key === 'Home' || e.key === 'End')) {
@@ -12950,15 +12946,16 @@ function mountArcadeCommand() {
   if (!dialog || !input || !list) return;
   let opener = null;
   const descriptions = {
-    home: 'Start practice, resume a session, or find a drill.',
-    mixtape: 'Mixtape: build a short practice session.',
+    home: 'What to work on, and a session built around it.',
+    theory: 'The six skills, and how to practice them.',
+    mixtape: 'Mixtape: pick your own scenarios and play through them.',
     ghost: 'Race a saved score on the same scenarios.',
     expedition: 'Solo challenges and unlockable rewards.',
     leaderboards: 'Compare scores and ladder standings.',
     queue: 'Queue a ranked match.', seasonview: 'Season benchmarks and your next rank.',
     tournaments: 'Groups, brackets and fixtures.', result: 'Rounds and rating change from your last match.',
     crowns: 'Hold a Crown per category and band, or race a friend now.',
-    profile: 'Category strengths and weak spots.', quests: 'Current quests.',
+    profile: 'Your habits, your weak spots and how you warm up.', quests: 'Current quests.',
     scenarios: 'Search every scenario.', ranks: 'Rank thresholds and where you sit.',
     consistency: 'How steady your recent scores are.', admin: 'Local appearance and app settings.',
     season: 'Manage the season definition.'

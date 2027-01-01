@@ -14,6 +14,8 @@ const click = async selector => {
   assert.equal(await run(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el||el.disabled||!el.checkVisibility())return false;el.focus();el.click();return true})()`), true, 'Available control: '+selector);
   await settle();
 };
+// The rail folds, so a screen is not always one visible tab away.
+const go = async screen => { await run(`openScreen(${JSON.stringify(screen)})`); await settle(); };
 const select = async (selector,value) => {
   await run(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('change',{bubbles:true}));})()`); await settle();
 };
@@ -27,20 +29,21 @@ app.whenReady().then(async () => {
   assert.equal(await run(`document.body.dataset.screen`),'home');
   assert.equal(await run(`document.querySelectorAll('.practice-options>button').length`),4);
   assert.ok(await run(`document.querySelectorAll('.practice-drill').length>0&&document.querySelectorAll('.practice-drill').length<=3`));
-  pass('First visit opens an actionable practice home');
+  assert.ok(await run(`!!document.querySelector('#coachToday [data-aim="start"]')?.checkVisibility()`));
+  pass('First visit opens on a planned session, with other ways to play below it');
   for(const [width,height] of [[1440,1000],[940,640],[600,900]]) {
     win.setSize(width,height);
     for (const screen of ['home','mixtape','scenarios']) {
-      await click(`.tab[data-screen="${screen}"]`);
+      await go(screen);
       assert.ok(await run(`document.querySelector('.scroll').scrollWidth<=document.querySelector('.scroll').clientWidth+2`),screen+' fits '+width);
       await shot(screen+'-'+width);
     }
   }
   pass('Home, builder and library fit nine screen/size combinations');
   win.setSize(1440,1000);
-  await click('.tab[data-screen="home"]');
+  await go('home');
   await select('#homeDifficulty','1');
-  await click('.tab[data-screen="mixtape"]');
+  await go('mixtape');
   assert.equal(await run(`document.querySelector('[data-mix="band"]').value`),'1');
   await click('[data-mix="count"][data-value="3"]');
   const category = await run(`document.querySelector('[data-mix="category"] option:nth-child(2)').value`);
@@ -56,7 +59,7 @@ app.whenReady().then(async () => {
   const after = await run(`[...document.querySelectorAll('.mix-track strong')].map(el=>el.textContent)`);
   assert.equal(after[0],before[0]); assert.notEqual(after[1],before[1]); assert.equal(after[2],before[2]); assert.equal(new Set(after).size,3);
   pass('Swap changes one scenario and keeps the rest of the set');
-  await click('.tab[data-screen="scenarios"]');
+  await go('scenarios');
   await run(`document.getElementById('scSearch').value='  switching   speed ';document.getElementById('scSearch').dispatchEvent(new Event('input',{bubbles:true}));`);
   const found = await run(`[...document.querySelectorAll('.sc-row')].map(el=>el.dataset.scenario)`);
   const expected = await run(`practice.scenarios.filter(r=>r.category==='Speed Switching').map(r=>r.scenario)`);
@@ -72,11 +75,11 @@ app.whenReady().then(async () => {
   assert.equal(await run(`document.getElementById('scStatus').value`),'favorites');
   assert.equal(await run(`document.querySelector('.sc-row').dataset.scenario`),favorite);
   pass('Favorite and library filters survive reload');
-  await click('.tab[data-screen="home"]');
+  await go('home');
   await click('.practice-drill .sc-favorite');
   assert.equal(await run(`document.activeElement.classList.contains('sc-favorite')`),true);
   pass('Saving a Home favorite keeps keyboard focus on the visible star');
-  await click('.tab[data-screen="scenarios"]'); await click('#scClear');
+  await go('scenarios'); await click('#scClear');
   await select('#scStatus','unplayed');
   const unplayed = await run(`[...document.querySelectorAll('.sc-row')].map(el=>el.dataset.scenario)`);
   assert.deepEqual([...unplayed].sort(),(await run(`practice.scenarios.filter(r=>!r.runs).map(r=>r.scenario)`)).sort());
@@ -87,7 +90,7 @@ app.whenReady().then(async () => {
   pass('Unplayed filter is exact and empty results offer working reset');
   await run(`document.querySelector('.scroll').scrollTop=500;`);
   const scroll = await run(`document.querySelector('.scroll').scrollTop`); assert.ok(scroll>0);
-  await click('.tab[data-screen="home"]'); await click('.tab[data-screen="scenarios"]');
+  await go('home'); await go('scenarios');
   assert.equal(await run(`document.querySelector('.scroll').scrollTop`),scroll);
   pass('Navigation returns to the previous scroll position');
   await click('#arcadeJump');
@@ -97,7 +100,7 @@ app.whenReady().then(async () => {
   assert.equal(await run(`document.body.dataset.screen`),'scenarios');
   assert.ok(await run(`document.querySelectorAll('.sc-row').length>0`));
   pass('Jump search opens matching scenarios in the library');
-  await click('.tab[data-screen="home"]'); await click('#homeShortcuts');
+  await go('home'); await click('#homeShortcuts');
   await run(`document.querySelector('#practiceShortcuts button').dispatchEvent(new KeyboardEvent('keydown',{key:'2',bubbles:true}));`);
   assert.equal(await run(`document.body.dataset.screen`),'home');
   await run(`document.getElementById('practiceShortcuts').close();`);
@@ -137,10 +140,10 @@ app.whenReady().then(async () => {
   assert.ok(await run(`document.getElementById('banner').textContent.includes('Test launch failed')`));
   assert.equal(await run(`document.querySelector('.sc-row .scen-play').disabled`),false);
   pass('Rejected launch shows a useful error and restores the Play action');
-  await click('.tab[data-screen="home"]'); await click('[data-home-connect]');
+  await go('home'); await click('[data-home-connect]');
   assert.ok(await run(`document.getElementById('banner').textContent.includes('Folder chooser unavailable')`));
   pass('Folder picker failure is visible and recoverable');
-  await click('.tab[data-screen="mixtape"]');
+  await go('mixtape');
   await run(`window.__deferLaunch=true;`); await click('[data-mix="start"]');
   await click('[data-mix="auto"]');
   await run(`(()=>{const s=JSON.parse(localStorage.getItem('apogee.mixtape.v1')).active;window.__listeners.run.forEach(fn=>fn({scenario:s.tracks[0].scenario,score:20,playedAt:new Date().toISOString(),file:'race-receipt'}));window.__deferLaunch=false;window.__deferred({ok:true});})()`);await settle();
@@ -148,7 +151,7 @@ app.whenReady().then(async () => {
   assert.equal(await run(`JSON.parse(localStorage.getItem('apogee.mixtape.v1')).active.index`),1);
   assert.ok(await run(`document.getElementById('practiceResume').textContent.includes('2/3')`));
   pass('A run arriving during launch still opens the next track and updates Resume');
-  await click('.tab[data-screen="home"]'); await select('#homeDifficulty','2');
+  await go('home'); await select('#homeDifficulty','2');
   await click('#practiceResume'); await click('[data-mix="end"]'); await click('[data-mix="new"]');
   assert.equal(await run(`document.querySelector('[data-mix="band"]').value`),'2');
   pass('Changing future difficulty leaves active session intact and applies to next set');

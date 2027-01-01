@@ -19,6 +19,8 @@ import { createHash } from "node:crypto";
 import { dataFile, setDataDir, sourceDataDir } from "../core/dataDir.ts";
 import { levelFor } from "../core/quests/progression.ts";
 import { recordGhost, recordMatch, rerollQuest, type QuestState, type QuestSync } from "../core/quests/board.ts";
+import { AimService } from "./aimService.ts";
+import { loadAimState, saveAimState } from "./aimStore.ts";
 import { GhostService } from "./ghostService.ts";
 import { ArenaService } from "./arena.ts";
 import { ShareCards } from "./shareCard.ts";
@@ -226,6 +228,17 @@ const ghost = new GhostService({
     nudge();
     scheduleRebuild("ghost match finished");
   },
+  launch: (scenario) => launchKovaaks(scenario),
+});
+
+/**
+ * The aim coach (aimService.ts): what to work on, and the session that works on it. Local
+ * only, and never part of a rating.
+ */
+const aim = new AimService({
+  statsDir: () => state.statsDir,
+  broadcast: (view) => broadcast("apogee:aim", view),
+  store: { load: loadAimState, save: saveAimState },
   launch: (scenario) => launchKovaaks(scenario),
 });
 
@@ -446,6 +459,12 @@ function startWatching(dir: string): void {
         social.onRun(run);
       } catch (err) {
         console.error("daily run failed:", err);
+      }
+      // So does a practice session in progress.
+      try {
+        aim.onRun(run);
+      } catch (err) {
+        console.error("aim coach run failed:", err);
       }
 
       // If this scenario belongs to the active match, send it for verification without
@@ -2404,6 +2423,31 @@ ipcMain.handle("apogee:expeditionAction", async (_e, action: unknown) => {
     broadcast("apogee:expedition", view);
     return { view };
   } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
+});
+
+ipcMain.handle("apogee:aim", async () => {
+  await statsRead();
+  try {
+    return { view: aim.view(), theory: aim.theory() };
+  } catch (err) {
+    return { error: friendlyError(err), theory: aim.theory() };
+  }
+});
+ipcMain.handle("apogee:aimAction", async (_e, action: unknown) => {
+  await statsRead();
+  try {
+    return await aim.action(action);
+  } catch (err) {
+    return { error: friendlyError(err) };
+  }
+});
+ipcMain.handle("apogee:aimDebrief", async (_e, rounds: unknown) => {
+  await statsRead();
+  try {
+    return aim.debrief(rounds);
+  } catch (err) {
+    return { error: friendlyError(err), notes: [] };
+  }
 });
 
 ipcMain.handle("apogee:ghost", async () => {

@@ -14,6 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { scanStatsFolder } from "../src/core/history/history.ts";
 import { loadSeason } from "../src/core/season/season.ts";
 import { practicePlaylists, practiceRows } from "../src/core/season/practice.ts";
+import { aimView } from "./aimSample.ts";
 import { sampleTournamentView } from "../src/core/tournament/sample.ts";
 import { loadExpedition, rewardCatalog } from "../src/core/expedition/definition.ts";
 
@@ -113,7 +114,7 @@ const tournamentSample = {
 };
 const body = bodyMatch[1]
   // The preview supplies its own inline script instead of loading the file.
-  .replace(/<script src="(?:renderer|cosmic|expedition|presentation|mixtape-engine|mixtape|ghost|share|practice-prefs|practice-home|queue-board|crowns|race)\.js"><\/script>/g, "");
+  .replace(/<script src="(?:renderer|cosmic|expedition|presentation|mixtape-engine|mixtape|ghost|share|practice-prefs|practice-home|coach|queue-board|crowns|race)\.js"><\/script>/g, "");
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Apogee Client Preview</title>
@@ -127,12 +128,14 @@ ${style}
 <style>${readFileSync(new URL("queue-board.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("crowns.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("practice-ux.css", RENDERER_DIR), "utf8")}</style>
+<style>${readFileSync(new URL("coach.css", RENDERER_DIR), "utf8")}</style>
 </head><body data-screen="queue">
 ${body}
 <script id="apogee-snapshot" type="application/json">${snapshot}</script>
 <script id="apogee-season" type="application/json">${JSON.stringify(previewSeason)}</script>
 <script id="apogee-practice" type="application/json">${JSON.stringify(practice)}</script>
 <script id="apogee-tournament" type="application/json">${JSON.stringify(tournamentSample).replace(/</g, "\\u003c")}</script>
+<script id="apogee-aim" type="application/json">${JSON.stringify(aimView()).replace(/</g, "\\u003c")}</script>
 <script id="apogee-expedition" type="application/json">${JSON.stringify(expeditionView).replace(/</g, "\\u003c")}</script>
 <script>
   window.__APOGEE_EXPEDITION__ = JSON.parse(document.getElementById('apogee-expedition').textContent);
@@ -146,6 +149,7 @@ ${body}
   window.__APOGEE_PRACTICE__ = JSON.parse(
     document.getElementById("apogee-practice").textContent
   );
+  window.__APOGEE_AIM__ = JSON.parse(document.getElementById("apogee-aim").textContent);
   window.__APOGEE_TOURNAMENT__ = JSON.parse(
     document.getElementById("apogee-tournament").textContent
   );
@@ -168,6 +172,7 @@ ${rendererJs}
 <script>${readFileSync(new URL("crowns.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("race.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("practice-home.js", RENDERER_DIR), "utf8")}</script>
+<script>${readFileSync(new URL("coach.js", RENDERER_DIR), "utf8")}</script>
 </body></html>
 `;
 
