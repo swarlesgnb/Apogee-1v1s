@@ -85,6 +85,58 @@ async function drive(win) {
   await shot("1-today");
   pass("Today opens with a focus, six skills and one button; the menu has five places");
 
+  // Last year's story. Fresh only in January and February, and always on the orbit card.
+  const fresh = (await view()).story.fresh;
+  assert.equal(fresh, new Date().getMonth() < 2);
+  assert.equal(await run(`!!document.querySelector(".mo-banner")`), fresh);
+  await click('#coachToday .mo-card [data-mo="story"]');
+  await wait(3000);
+  await shot("10-story");
+  const titles = [];
+  for (let i = 0; i < 9; i++) {
+    titles.push(await run(`document.querySelector(".mo-words h1").innerText`));
+    assert.ok(await run(`(()=>{const e=document.querySelector(".mo-stage");return e.scrollWidth-e.clientWidth<=2&&e.scrollHeight-e.clientHeight<=2})()`), "a scene fits the window: " + titles.at(-1));
+    if (!(await run(`!!document.querySelector('[data-mo="next"]')`))) break;
+    await run(`document.querySelector(".mo-stage").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))`);
+    await wait(350);
+  }
+  assert.ok(titles.length >= 5 && titles[0].startsWith("Your ") && titles.at(-1).startsWith("Now "), titles.join(" / "));
+  await shot("11-story-end");
+  await click('[data-mo="close"]');
+  await until(`!document.querySelector(".mo-banner")`, "the banner put away once it has been watched");
+  for (const layout of ["landscape", "portrait"]) {
+    const card = await run(`apogee.shareCard("year","${layout}","preview")`);
+    assert.ok(card.ok, card.error);
+    writeFileSync(join(out, `year-${layout}.png`), Buffer.from(card.png.split(",")[1], "base64"));
+  }
+  pass("Last year plays as a story, and comes out as a picture in both shapes");
+
+  // Thirty flicks by a hand that always goes past, with real pointer events.
+  await click('#coachToday [data-mo="flicks"]');
+  await shot("12-flicks-start");
+  const aim = () => run(`(()=>{const t=document.querySelector(".mo-target");if(!t)return null;const b=t.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()`);
+  const send = (type, [x, y]) => win.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), ...(type === "mouseMove" ? {} : { button: "left", clickCount: 1 }) });
+  let hand = [700, 300];
+  const glide = async (to, n) => { const from = hand; for (let i = 1; i <= n; i++) { const u = i / n, s = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5; hand = [from[0] + (to[0] - from[0]) * s, from[1] + (to[1] - from[1]) * s]; send("mouseMove", hand); await wait(9); } };
+  for (let i = 0; i <= 30; i++) {
+    const to = await aim();
+    assert.ok(to, "a target " + i);
+    if (i) { const d = Math.hypot(to[0] - hand[0], to[1] - hand[1]), k = (d + 45) / d; await glide([hand[0] + (to[0] - hand[0]) * k, hand[1] + (to[1] - hand[1]) * k], 14); await wait(25); }
+    await glide(to, 6);
+    send("mouseDown", to); send("mouseUp", to); await wait(30);
+  }
+  await until(`!!document.querySelector(".mo-paths")`, "the flicks read");
+  await wait(1600);
+  await shot("13-flicks");
+  assert.ok((await run(`document.querySelector(".mo-verdict h1").innerText`)).includes("past the target"), await run(`document.querySelector(".mo-verdict").innerText`));
+  assert.equal(await run(`document.querySelectorAll(".mo-paths polyline").length`), 30);
+  await click('[data-mo="use"]');
+  await until(`!document.querySelector(".mo-stage[open]")`, "the flick test put away");
+  await until(`document.querySelector("#coachToday .aim-skill").innerText.includes("Static Clicking")`, "a session built on the flick test");
+  const told = (await view()).report.skills.find((s) => s.skill === "Static Clicking");
+  assert.ok(told.fault === "overflick" || told.severity >= 0.7, JSON.stringify([told.fault, told.severity]));
+  pass("The flick test watches the real pointer, and the coach can work from it");
+
   for (const [key, screen] of [["2", "mixtape"], ["3", "queue"], ["4", "profile"], ["5", "theory"], ["1", "home"]]) {
     await run(`document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"${key}",bubbles:true}))`);
     assert.equal(await run(`document.body.dataset.screen`), screen, "key " + key);
@@ -140,6 +192,9 @@ async function drive(win) {
   await until(`document.querySelector(".aim-goal").innerText.includes("1,000")`, "the call taken");
   await play(b.scenario);
   await until(`!!document.querySelector(".aim-done")`, "the summary");
+  await until(`!!document.querySelector(".aim-done .mo-now")`, "today on this year's orbit");
+  assert.equal((await view()).orbit.now.days.at(-1).n, (await view()).orbit.now.today);
+  await wait(900);
   await shot("6-done");
   pass("A called shot needs a number first, and the session ends on it");
 

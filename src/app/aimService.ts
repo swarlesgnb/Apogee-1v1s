@@ -17,7 +17,9 @@ import {
 import { FAULTS, FEEL, isSkill, LENSES, PRINCIPLES, SKILLS, SOURCES, THEORY, type FaultKey, type Skill } from "../core/aim/theory.ts";
 import { loadSeason } from "../core/season/season.ts";
 import { readStatsFolder } from "../core/stats/folderCache.ts";
-import type { AimState, StoredResult } from "./aimStore.ts";
+import { readFlicks, readInput, type FlickReading } from "../core/aim/flicks.ts";
+import { buildYear, tellYear, type Year, type YearStory } from "../core/aim/year.ts";
+import type { AimState, StoredFlicks, StoredResult } from "./aimStore.ts";
 
 /** A session nobody has touched for this long is over. */
 const ABANDONED_AFTER = 4 * 3_600_000;
@@ -41,10 +43,16 @@ export interface AimView {
   result: StoredResult | null;
   results: StoredResult[];
   lastRun: RunNote | null;
+  orbit: { now: Year; last: Year | null };
+  /** Last year, told. `fresh` while it is the start of a year and it has not been opened. */
+  story: (YearStory & { fresh: boolean }) | null;
+  flicks: StoredFlicks | null;
 }
 
 export class AimService {
   private state: AimState | null = null;
+  /** Last year does not change, so it is read once per size of the folder. */
+  private past: { key: string; picture: Year | null; story: YearStory | null } | null = null;
   constructor(private readonly deps: Deps) {}
 
   private get s(): AimState { return this.state ??= this.deps.store.load(); }
@@ -80,7 +88,11 @@ export class AimService {
     const results = this.s.results;
     return buildReport({
       runs, scenarios: season.scenarios, windowSize: season.windowSize, now: this.now(),
-      reflections: results.filter((r) => r.feel && r.skill).map((r) => ({ at: r.at, skill: r.skill!, feel: r.feel! })),
+      reflections: [
+        ...results.filter((r) => r.feel && r.skill).map((r) => ({ at: r.at, skill: r.skill!, feel: r.feel! })),
+        // A flick on a desktop is closest to static clicking, so that is all it speaks for.
+        ...this.s.flicks.filter((f) => f.used).map((f) => ({ at: f.at, skill: "Static Clicking" as const, feel: f.fault })),
+      ],
       sessions: results.filter((r) => r.skill).map((r) => ({ at: r.at, skill: r.skill!, call: r.call })),
     });
   }
@@ -113,6 +125,24 @@ export class AimService {
     this.save({ session: null, skill: null, results: [...this.s.results, { ...result, scenarios }], showing: s.kind === "warmup" ? null : s.id });
   }
 
+  private lastYear(runs: CoachRun[], scenarios: CoachScenario[], windowSize: number) {
+    const now = this.now(), year = new Date(now).getFullYear() - 1;
+    const count = runs.filter((r) => new Date(r.at).getFullYear() <= year).length;
+    const key = `${year}:${count}:${scenarios.length}`;
+    if (this.past?.key !== key) {
+      const picture = count ? buildYear(runs, year, now) : null;
+      this.past = { key, picture: picture?.runs ? picture : null, story: picture ? tellYear(runs, year, scenarios, windowSize, picture) : null };
+    }
+    return this.past;
+  }
+
+  /** What the year's share card is drawn from, or null with too little played. */
+  yearRecord(): { picture: Year; story: YearStory } | null {
+    const season = this.season();
+    const { picture, story } = this.lastYear(this.runs(), season.scenarios, season.windowSize);
+    return picture && story ? { picture, story } : null;
+  }
+
   view(extra?: CoachRun): AimView {
     let runs = this.runs();
     if (extra && !runs.some((r) => r.at === extra.at && r.scenario === extra.scenario)) runs = [...runs, extra].sort((a, b) => a.at - b.at);
@@ -126,7 +156,12 @@ export class AimService {
       // Not saved: a plan nobody has started follows the report as it changes.
       session = this.plan(runs, report, season.scenarios);
     }
+    const past = this.lastYear(runs, season.scenarios, season.windowSize);
+    const today = new Date(this.now());
     return {
+      orbit: { now: buildYear(runs, today.getFullYear(), this.now()), last: past.picture },
+      story: past.story ? { ...past.story, fresh: today.getMonth() < 2 && this.s.storySeen < past.story.year } : null,
+      flicks: this.s.flicks[this.s.flicks.length - 1] ?? null,
       connected: this.deps.statsDir() !== null,
       windows: season.windows, report, minutes, skill, session,
       result: results.find((r) => r.id === showing) ?? null,
@@ -168,11 +203,12 @@ export class AimService {
     };
   }
 
-  async action(raw: unknown): Promise<{ view: AimView; error?: string }> {
+  async action(raw: unknown): Promise<{ view: AimView; error?: string; flicks?: FlickReading }> {
     const a = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
     const s = this.s.session;
     const now = this.now();
     let error: string | undefined;
+    let flicks: FlickReading | undefined;
     const open = async () => {
       const b = live(this.s.session);
       if (!b || !b.scenario) return;
@@ -225,11 +261,23 @@ export class AimService {
           this.save({ results: this.s.results.map((r) => (r.id === this.s.showing ? { ...r, feel } : r)) });
         }
         break;
+      case "flicks": {
+        flicks = readFlicks(readInput(a.flicks)) ?? undefined;
+        if (!flicks) { error = "That was too short to read. Try again, and go for every target."; break; }
+        const { fault, title, over, short, fixes, total, clean } = flicks;
+        this.save({ flicks: [...this.s.flicks, { at: now, fault, title, over, short, fixes, total, clean, used: false }] });
+        break;
+      }
+      case "flicks-use":
+        // Said about the last test only, and never into a session already being played.
+        if (!s && this.s.flicks.length) this.save({ skill: "Static Clicking", flicks: this.s.flicks.map((f, i, l) => (i === l.length - 1 ? { ...f, used: true } : f)) });
+        break;
+      case "story-seen": this.save({ storySeen: new Date(now).getFullYear() - 1 }); break;
       case "dismiss": this.save({ showing: null }); break;
       default: error = "unknown action";
     }
     const view = this.view();
     this.deps.broadcast(view);
-    return error ? { view, error } : { view };
+    return { view, ...(error ? { error } : {}), ...(flicks ? { flicks } : {}) };
   }
 }

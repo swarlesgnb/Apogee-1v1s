@@ -333,7 +333,7 @@ export function byScenario(runs: CoachRun[]): Map<string, CoachRun[]> {
   return out;
 }
 
-function levelFrom(scenarios: CoachScenario[], scoreOf: (s: CoachScenario) => number | null, size: number): { level: number | null; rows: CoachScenario[] } {
+export function levelFrom(scenarios: CoachScenario[], scoreOf: (s: CoachScenario) => number | null, size: number): { level: number | null; rows: CoachScenario[] } {
   const family = new Map<string, { s: CoachScenario; at: number }>();
   for (const s of scenarios) {
     const score = scoreOf(s);

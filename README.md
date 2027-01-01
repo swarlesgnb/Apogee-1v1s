@@ -356,6 +356,11 @@ runs were played (accuracy, pace, pauses, fade) from the stats files, compares y
 your own past, picks one of the six skills, and runs a 15 to 60 minute session: warm-up,
 drills, a mixed block, and a called shot. It moves on by itself as runs land.
 
+Your year is drawn as an orbit: every day you play is a star, and the day you aimed furthest
+above your usual is its apogee. Last year can be replayed as a short story and saved as a
+picture. A thirty-target flick test inside the app draws your real pointer path, which
+KovaaK's stats never contain.
+
 What it believes about aiming, how sure it is of each belief and where each came from is in
 [docs/aim-theory.md](docs/aim-theory.md), and in the app under Theory. It is local only: it
 uploads nothing and has no part in rating or settlement.

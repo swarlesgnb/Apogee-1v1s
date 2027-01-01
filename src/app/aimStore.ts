@@ -12,9 +12,17 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 
 import { SESSION_LENGTHS, type Minutes, type Session, type SessionResult } from "../core/aim/plan.ts";
-import { FAULTS, isSkill, type Skill } from "../core/aim/theory.ts";
+import { FAULTS, isSkill, type FaultKey, type Skill } from "../core/aim/theory.ts";
 
 export const RESULTS_KEPT = 60;
+export const FLICKS_KEPT = 30;
+
+export interface StoredFlicks {
+  at: number; fault: FaultKey; title: string;
+  over: number; short: number; fixes: number; total: number; clean: number;
+  /** The player asked the coach to work on it. */
+  used: boolean;
+}
 
 export interface StoredResult extends SessionResult { scenarios: string[] }
 
@@ -30,9 +38,13 @@ export interface AimState {
   results: StoredResult[];
   /** The finished session whose summary is still on screen. */
   showing: string | null;
+  /** Flick tests taken, newest last. What was found, not the paths. */
+  flicks: StoredFlicks[];
+  /** The last year whose story the player has opened or put away. */
+  storySeen: number;
 }
 
-export const emptyAimState = (): AimState => ({ version: 1, minutes: 30, skill: null, session: null, seen: 0, results: [], showing: null });
+export const emptyAimState = (): AimState => ({ version: 1, minutes: 30, skill: null, session: null, seen: 0, results: [], showing: null, flicks: [], storySeen: 0 });
 
 const storePath = () => join(app.getPath("userData"), "aim.json");
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -54,6 +66,9 @@ function read(path: string): AimState | null {
       results: (v.results as StoredResult[]).filter((r) => isObject(r) && typeof r.at === "number" &&
         Array.isArray(r.scenarios) && (r.skill === null || isSkill(r.skill)) && (r.feel === null || r.feel in FAULTS)).slice(-RESULTS_KEPT),
       showing: typeof v.showing === "string" ? v.showing : null,
+      flicks: (Array.isArray(v.flicks) ? (v.flicks as StoredFlicks[]) : []).filter((f) => isObject(f) && typeof f.at === "number" && typeof f.title === "string" &&
+        typeof f.fault === "string" && f.fault in FAULTS && [f.over, f.short, f.fixes, f.total, f.clean].every(Number.isFinite)).slice(-FLICKS_KEPT),
+      storySeen: typeof v.storySeen === "number" ? v.storySeen : 0,
     };
   } catch {
     return null;

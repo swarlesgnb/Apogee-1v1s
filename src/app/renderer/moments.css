@@ -1,0 +1,140 @@
+/* The year as an orbit, last year as a story, and the flick test. */
+.mo-orbit { display:block; width:100%; max-width:600px; margin:auto; overflow:visible; }
+.mo-ring { fill:none; stroke:var(--rule-2); stroke-width:1; }
+.mo-gone { fill:none; stroke:var(--brand-line); stroke-width:2; }
+.mo-month { fill:var(--ink-dim); font:11px var(--font); }
+.mo-year { fill:var(--ink); font:600 46px var(--display); letter-spacing:-.04em; }
+.mo-day { fill:var(--brand); }
+.mo-day.plain { opacity:.5; }
+.mo-day.far { fill:var(--ink); opacity:1; }
+.mo-was { fill:var(--ink-dim); opacity:.4; }
+.mo-now { fill:none; stroke:var(--ink); stroke-width:1.5; }
+.mo-reach { stroke:var(--ink-dim); stroke-width:1; stroke-dasharray:2 5; opacity:.7; }
+
+.mo-card { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:24px; align-items:center; }
+.mo-card-words { display:grid; gap:13px; justify-items:start; }
+.mo-card-words h3 { margin:0; font:600 24px/1.15 var(--display); letter-spacing:-.025em; }
+.mo-card .mo-lead { font-size:15px; color:var(--ink); }
+.mo-card strong,.mo-lastflick strong { color:var(--ink); font-weight:600; }
+.mo-legend { justify-content:flex-start; margin:0; }
+.mo-dot { width:8px; height:8px; border-radius:50%; background:var(--brand); }
+.mo-dot.was { background:var(--ink-dim); opacity:.5; }
+.mo-side { display:grid; gap:20px; align-content:start; }
+.mo-flick-card { display:grid; gap:14px; justify-items:start; }
+.mo-flick-card h3 { margin:0; }
+.aim-row.mo-row { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); }
+
+.mo-banner { position:relative; display:grid; align-items:center; min-height:190px; padding:28px 34px; border:1px solid var(--rule-2); border-radius:12px; background:var(--well); overflow:hidden; }
+.mo-banner > div:last-child { position:relative; display:grid; gap:12px; max-width:min(480px,60%); }
+.mo-banner h2 { margin:0; font:600 clamp(28px,3vw,40px)/1.05 var(--display); letter-spacing:-.035em; }
+.mo-banner p { margin:0 0 4px; font-size:15px; line-height:1.55; color:var(--ink-mid); }
+/* Most of the orbit is out of frame: this is a glimpse of it, not the chart. */
+.mo-banner-orbit { position:absolute; right:-40px; top:50%; width:min(560px,52%); transform:translateY(-38%); }
+.mo-banner-orbit .mo-month,.mo-banner-orbit .mo-year { opacity:.35; }
+
+/* --- full screen */
+.mo-stage { width:100vw; height:100vh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:var(--ground); color:var(--ink); overflow:auto; }
+.mo-stage::backdrop { background:var(--ground); }
+.mo-story,.mo-flicks { min-height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding:26px clamp(22px,4vw,64px); gap:20px; }
+.mo-stage header,.mo-stage footer { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+/* The atlas plates' square stars, kept thin so nothing competes with the one that matters. */
+.mo-sky { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:var(--ink); }
+.mo-story { position:relative; }
+.mo-story > :not(.mo-sky) { position:relative; }
+.mo-ticks { display:flex; gap:6px; flex:1; max-width:420px; }
+.mo-ticks i { flex:1; height:3px; border-radius:2px; background:var(--rule-2); }
+.mo-ticks i.on { background:var(--brand); }
+.mo-scene { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(24px,5vw,80px); align-items:center; }
+.mo-art { min-width:0; }
+.mo-art .mo-orbit { max-width:min(680px,72vh); }
+.mo-art .aim-constellation { max-width:min(540px,62vh); }
+.mo-words { display:grid; gap:20px; }
+.mo-words h1,.mo-verdict h1,.mo-intro h1 { margin:0; font:600 clamp(38px,5.4vw,82px)/1 var(--display); letter-spacing:-.045em; text-wrap:balance; }
+.mo-words p { margin:0; font-size:clamp(16px,1.5vw,20px); line-height:1.55; color:var(--ink-mid); max-width:40ch; }
+.mo-words .mo-status { font-size:14px; min-height:1.5em; overflow-wrap:anywhere; }
+.mo-story.apogee .mo-year { font-size:54px; fill:var(--brand); }
+.mo-story.apogee .mo-day:not(.far) { opacity:.35; }
+.mo-months { display:flex; gap:10px; height:min(380px,50vh); }
+.mo-months span { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:8px; }
+.mo-months i { flex:none; height:calc((100% - 62px) * var(--h)); width:100%; max-width:40px; border-radius:4px 4px 0 0; background:var(--brand-dim); transform-origin:bottom; }
+.mo-months .top i { background:var(--brand); }
+.mo-months b { min-height:22px; font:600 15px var(--font); }
+.mo-months small { width:100%; padding-top:6px; border-top:1px solid var(--rule-2); text-align:center; font-size:12px; color:var(--ink-dim); }
+.mo-most { list-style:none; margin:0; padding:0; display:grid; gap:30px; }
+.mo-most li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 20px; align-items:baseline; }
+.mo-most strong { font:600 clamp(18px,1.9vw,27px)/1.2 var(--display); letter-spacing:-.02em; overflow-wrap:anywhere; }
+.mo-most span { font-size:14px; color:var(--ink-dim); white-space:nowrap; }
+.mo-most i { grid-column:1/-1; height:10px; border-radius:0 4px 4px 0; background:var(--brand); }
+.mo-climb { display:flex; align-items:flex-end; flex-wrap:wrap; gap:24px 56px; }
+.mo-climb span { display:block; margin-bottom:8px; font-size:14px; color:var(--ink-dim); }
+.mo-climb b { font:600 clamp(40px,5vw,72px)/1 var(--display); letter-spacing:-.04em; color:var(--ink-dim); font-variant-numeric:tabular-nums; }
+.mo-climb .to b { font-size:clamp(64px,9vw,136px); color:var(--brand); }
+
+.mo-flicks header > span { font-size:15px; font-variant-numeric:tabular-nums; }
+.mo-flicks:not(.done) { grid-template-rows:auto minmax(0,1fr); height:100%; }
+.mo-field { position:relative; border:1px solid var(--rule); border-radius:12px; background:var(--well); cursor:crosshair; touch-action:none; user-select:none; overflow:hidden; }
+.mo-target { position:absolute; width:34px; height:34px; min-width:0; min-height:0; margin:-17px 0 0 -17px; padding:0; border:0; border-radius:50%; background:var(--brand); cursor:crosshair; transition:none; }
+.mo-target:active:not(:disabled) { transform:none; }
+.mo-target.first { left:50%; top:72%; }
+.mo-intro { position:absolute; inset:0 0 auto; padding:clamp(30px,8vh,90px) 24px 0; display:grid; gap:18px; justify-items:center; text-align:center; pointer-events:none; }
+.mo-intro h1 { font-size:clamp(30px,4vw,56px); }
+.mo-intro p { margin:0; font-size:16px; line-height:1.6; color:var(--ink-mid); max-width:46ch; }
+.mo-reading { place-self:center; font-size:18px; }
+.mo-flicks.done { grid-template-rows:auto; align-content:center; max-width:1160px; margin:auto; }
+.mo-paths { display:block; width:100%; max-height:44vh; }
+.mo-paths polyline { fill:none; stroke:var(--brand); stroke-width:1.6; stroke-opacity:.55; stroke-linejoin:round; }
+.mo-paths polyline.past { stroke:var(--down); stroke-opacity:.8; }
+.mo-goal { fill:var(--brand-well); stroke:var(--brand-line); }
+.mo-from { fill:var(--ink); }
+.mo-line { width:18px; border-top:2px solid var(--brand); }
+.mo-line.past { border-color:var(--down); }
+.mo-verdict { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:24px 56px; align-items:start; }
+.mo-verdict > div { display:grid; gap:14px; }
+.mo-verdict h1 { font-size:clamp(30px,3.6vw,50px); }
+.mo-verdict p:not(.aim-cue) { margin:0; font-size:16px; line-height:1.55; color:var(--ink-mid); }
+.mo-verdict dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:18px 26px; }
+.mo-verdict dt { font-size:13px; color:var(--ink-dim); }
+.mo-verdict dd { margin:3px 0 0; font:600 28px/1.1 var(--display); font-variant-numeric:tabular-nums; }
+.mo-small { margin:0; font-size:12.5px; color:var(--ink-dim); }
+
+/* --- the coach's own moments */
+.aim-done { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:center; }
+.aim-done > .aim-live-head { grid-column:1/-1; }
+.aim-done-words { display:grid; gap:20px; min-width:0; }
+.aim-done-orbit { display:grid; gap:10px; text-align:center; font-size:14px; color:var(--ink-mid); }
+.aim-said b { display:block; font:600 clamp(28px,3.4vw,44px)/1.1 var(--display); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.aim-said.pass b { color:var(--brand); }
+
+@media (prefers-reduced-motion:no-preference) {
+  .mo-day.play { animation:mo-up .5s both var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .mo-reach.play { animation:mo-fade .6s 2.5s both; }
+  .mo-day.pop { animation:mo-land .9s .35s both var(--ease-out); transform-box:fill-box; transform-origin:center; }
+  .mo-words h1 { animation:mo-in .5s both var(--ease-out); }
+  .mo-words p { animation:mo-in .5s .1s both var(--ease-out); }
+  .mo-months i { animation:mo-rise .6s both var(--ease-out); }
+  .mo-most li { animation:mo-in .5s both var(--ease-out); }
+  .mo-climb .to b { animation:mo-in .7s .25s both var(--ease-out); }
+  .mo-grow { animation:mo-up .9s .2s both var(--ease-out); transform-origin:center; }
+  .mo-paths polyline { stroke-dasharray:1; animation:mo-draw .5s both linear; }
+  .aim-live.beat .aim-gauge-try.last { animation:mo-slide .6s both var(--ease-out); }
+  .aim-live.beat .aim-said b { animation:mo-in .45s .25s both var(--ease-out); }
+  .aim-live.beat.won { animation:mo-won 1.1s both; }
+  #coachToday.enter .aim-best { animation:mo-up .8s both var(--ease-out); transform-origin:center; }
+}
+@keyframes mo-up { from { opacity:0; transform:scale(.2); } }
+@keyframes mo-fade { from { opacity:0; } }
+@keyframes mo-in { from { opacity:0; transform:translateY(14px); } }
+@keyframes mo-rise { from { transform:scaleY(0); } }
+@keyframes mo-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes mo-land { from { opacity:0; transform:scale(7); } 60% { opacity:1; transform:scale(.8); } }
+@keyframes mo-slide { from { left:var(--from); } }
+@keyframes mo-won { 20% { border-color:var(--brand); background:var(--brand-well); } }
+
+@media(max-width:1180px) { .aim-row.mo-row { grid-template-columns:minmax(0,1fr); } .mo-side { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); } }
+@media(max-width:860px) {
+  .mo-scene,.mo-verdict,.mo-card,.aim-done { grid-template-columns:minmax(0,1fr); }
+  .mo-art .mo-orbit,.mo-art .aim-constellation { max-width:min(100%,44vh); }
+  .mo-months { height:30vh; }
+  .mo-banner > div:last-child { max-width:100%; }
+  .mo-banner-orbit { opacity:.25; }
+}

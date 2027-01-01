@@ -6,6 +6,7 @@
   const api = window.apogee?.aim ? window.apogee : null;
   const sample = window.__APOGEE_AIM__ || null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const moments = window.ApogeeMoments;
   let view = sample?.view || null, theory = sample?.theory || null;
   let note = '', busy = false, chosen = null, chapter = null, restEnds = 0, resting = null;
 
@@ -98,7 +99,7 @@
     const at = v => { const p = (v - lo) / (hi - lo) * 100; return (b.better === 'up' ? p : 100 - p).toFixed(1); };
     return `<div class="aim-gauge"><div class="aim-gauge-track"><div class="aim-gauge-zone" style="left:${at(b.target)}%"></div>
       ${b.usual !== null ? `<span class="aim-gauge-usual" style="left:${at(b.usual)}%" data-tip="You usually do ${e(amount(b.metric, b.usual))}"></span>` : ''}
-      ${tries.map((a, i) => `<span class="aim-gauge-try${a.pass ? ' pass' : ''}${i === tries.length - 1 ? ' last' : ''}" style="left:${at(a.value)}%" data-tip="Run ${i + 1}: ${e(amount(b.metric, a.value))}"></span>`).join('')}</div>
+      ${tries.map((a, i) => `<span class="aim-gauge-try${a.pass ? ' pass' : ''}${i === tries.length - 1 ? ' last' : ''}" style="left:${at(a.value)}%;--from:${b.usual === null ? 0 : at(b.usual)}%" data-tip="Run ${i + 1}: ${e(amount(b.metric, a.value))}"></span>`).join('')}</div>
       <div class="aim-gauge-words"><span>${b.usual !== null ? 'Usually ' + e(amount(b.metric, b.usual)) : ''}</span><span>Target ${e(amount(b.metric, b.target))}</span></div></div>`;
   }
 
@@ -141,15 +142,6 @@
     return `You’re warm, ${plural(r.runs, 'run')} in.`;
   }
 
-  function week() {
-    const days = view.report.days, top = Math.max(20, ...days.map(d => d.runs));
-    const played = days.slice(-7).filter(d => d.runs).length;
-    return `<section class="aim-card"><h3>Last two weeks</h3><div class="aim-week" role="img" aria-label="${played} of the last 7 days played">${days.map(d => {
-      const day = new Date(d.day + 'T12:00');
-      return `<span data-tip="${e(day.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' }) + ': ' + plural(d.runs, 'run'))}"><i style="height:${d.runs ? Math.max(8, d.runs / top * 100) : 0}%"></i><small>${day.toLocaleDateString('en-US', { weekday:'narrow' })}</small></span>`;
-    }).join('')}</div><p>${played >= 4 ? `${played} of the last 7 days. Spreading it out like this is what helps it stick.` : played ? `${played} of the last 7 days. More short days beat one long one.` : 'Nothing this week yet.'}</p></section>`;
-  }
-
   function lastRun() {
     const r = view.lastRun;
     if (!r) return '';
@@ -162,7 +154,7 @@
     return `<section class="aim-hero aim-welcome"><div class="aim-hero-main"><h1>Find out what’s holding your aim back.</h1>
       <p class="aim-why">Apogee reads the runs you play in KovaaK’s, works out which habit is costing you the most, and builds a session around it.</p>
       <ol class="aim-steps"><li><b>Play</b> two or three runs of each skill.</li><li><b>See</b> where you’re strong and where you’re not.</li><li><b>Work</b> on one thing at a time, then take it into a ranked match.</li></ol>
-      <div class="aim-actions">${view && view.connected ? '<button type="button" class="aim-go" data-aim="start">Start with a first look</button>' : ''}<button type="button" class="aim-quiet" data-aim-route="theory">Read how it works</button></div></div></section>`;
+      <div class="aim-actions">${view && view.connected ? '<button type="button" class="aim-go" data-aim="start">Start with a first look</button>' : ''}<button type="button" class="aim-quiet" data-aim-route="theory">Read how it works</button>${view?.connected ? '<button type="button" class="aim-quiet" data-mo="flicks">Take the flick test</button>' : ''}</div></div></section>`;
   }
 
   function planned(s) {
@@ -189,21 +181,22 @@
     const before = s.blocks.slice(0, s.at).reverse().find(x => x.attempts.length && x.phase !== 'rest');
     const lens = theory.lenses[b.lens];
     let said = '';
-    if (s.stray) said = b.phase === 'call' && b.call === null && s.stray === b.scenario ? 'That run came before your call, so it doesn’t count. Type your number, then play.' : `That was ${s.stray}. This step is ${b.label}.`;
-    else if (last && last.pass === null && b.metric !== 'done') said = last.value === null ? 'That run was paused or too short to read. Try again.' : `${amount(b.metric, last.value)}. That’s your starting point.`;
-    else if (last && last.pass !== null) said = (last.pass ? `Got it, ${amount(b.metric, last.value)}.` : `${amount(b.metric, last.value)}. Not yet.`) + (b.moved === 'down' && !last.pass ? ' The target came down a little.' : b.moved === 'up' && b.attempts.length === 1 ? ' The target went up a little.' : '');
-    else if (!last && before) said = before.held ? 'Last step done.' : before.phase === 'focus' && before.passes ? 'Moving on. That one will come back.' : '';
+    if (s.stray) said = b.phase === 'call' && b.call === null && s.stray === b.scenario ? 'That run came before your call, so it doesn’t count. Type your number, then play.' : `That was ${e(s.stray)}. This step is ${e(b.label)}.`;
+    else if (last && last.pass === null && b.metric !== 'done') said = last.value === null ? 'That run was paused or too short to read. Try again.' : `<b>${e(amount(b.metric, last.value))}</b>That’s your starting point.`;
+    else if (last && last.pass !== null) said = (last.pass ? `<b>${e(amount(b.metric, last.value))}</b>Got it.` : `<b>${e(amount(b.metric, last.value))}</b>Not yet.`) + (b.moved === 'down' && !last.pass ? ' The target came down a little.' : b.moved === 'up' && b.attempts.length === 1 ? ' The target went up a little.' : '');
+    else if (!last && before) said = before.held ? `<b>${e(amount(before.metric === 'call' ? 'score' : before.metric, before.attempts[before.attempts.length - 1].value) || 'Done')}</b>That step’s done. Here’s the next one.` : before.phase === 'focus' && before.passes ? 'Moving on. That one will come back.' : '';
     const head = `<div class="aim-live-head"><span>${s.kind === 'warmup' ? 'Pre-match warm-up' : s.kind === 'map' ? 'First look' : PHASES[b.phase]}</span><span>Step ${s.at + 1} of ${s.blocks.length}</span></div>`;
     if (b.phase === 'rest') {
       if (resting !== b.id) { resting = b.id; restEnds = Date.now() + 60_000; }
       return `<section class="aim-live">${head}<h1>${e(b.label)}</h1><p class="aim-cue">${e(b.cue)}</p><p class="aim-clock" id="aimRest" role="timer"></p><div class="aim-actions"><button type="button" class="aim-go" data-aim="skip">Continue</button><button type="button" class="aim-quiet" data-aim="end">End session</button></div>${flightPath(s)}</section>`;
     }
     const need = b.passes > 1 ? `${Math.min(b.passes, b.attempts.filter(a => a.pass).length)} of ${b.passes} times` : '';
-    return `<section class="aim-live">${head}
+    const won = last ? last.pass : before?.held;
+    return `<section class="aim-live${landing ? ' beat' : ''}${landing && won ? ' won' : ''}">${head}
       <div class="aim-skill">${b.skill ? icon(b.skill) : ''}<span>${e(b.skill || '')} · ${e(view.windows[b.band] || '')}</span></div>
       <h1>${e(b.label)}</h1><p class="aim-cue">${e(b.cue)}</p><p class="aim-why">${e(lens.ask)}</p>
       <div class="aim-goal"><div><span>Goal</span><strong>${e(goalText(b))}</strong></div><div><span>${need ? 'Done' : 'Run'}</span><strong>${need || `${Math.min(b.attempts.length + 1, b.maxRuns)} of ${b.maxRuns}`}</strong></div></div>
-      ${gauge(b)}<p class="aim-said" role="status">${e(said)}</p>
+      ${gauge(b)}<p class="aim-said${won ? ' pass' : ''}" role="status">${said}</p>
       ${b.phase === 'call' && b.call === null ? `<form class="aim-call" id="aimCall"><label>What will you score?<input id="aimCallScore" inputmode="decimal" autocomplete="off" placeholder="${e(callHint(b))}"></label><button class="aim-go">Call it and play</button></form>`
         : `<div class="aim-actions"><button type="button" class="aim-go" data-aim="launch"${busy ? ' disabled' : ''}>Open in KovaaK’s</button><button type="button" class="aim-quiet" data-aim="skip">${b.attempts.length ? 'Next step' : 'Skip this step'}</button><button type="button" class="aim-quiet" data-aim="end">End session</button></div>`}
       ${flightPath(s)}</section>`;
@@ -217,11 +210,12 @@
     const call = r.call ? Math.abs(miss) <= 0.04 ? `You called ${score(r.call.said)} and scored ${score(r.call.got)}. Good read.` : `You called ${score(r.call.said)} and scored ${score(r.call.got)}. ${miss > 0 ? 'You rated yourself a bit high today.' : 'You’re better than you think.'}` : '';
     const kind = r.skill ? skillKind(r.skill) : null;
     return `<section class="aim-live aim-done"><div class="aim-live-head"><span>Session done</span><button type="button" class="aim-quiet" data-aim="dismiss">Close</button></div>
-      <h1>${r.kind === 'map' ? 'Now there’s something to go on.' : r.goals && r.held === r.goals ? 'You hit every goal.' : r.held ? `${r.held} of ${plural(r.goals, 'goal')}.` : 'A hard one. That’s useful too.'}</h1>
+      <div class="aim-done-words"><h1>${r.kind === 'map' ? 'Now there’s something to go on.' : r.goals && r.held === r.goals ? 'You hit every goal.' : r.held ? `${r.held} of ${plural(r.goals, 'goal')}.` : 'A hard one. That’s useful too.'}</h1>
       <p class="aim-why">${plural(r.runs, 'run')} in ${plural(Math.max(1, r.minutes), 'minute')}${r.bests ? `, with ${plural(r.bests, 'new best', 'new bests')}` : ''}. ${e(call)}</p>
       ${r.moved ? `<div class="aim-goal"><div><span>${name[r.moved.metric]}, usually</span><strong>${amount(r.moved.metric, r.moved.from)}</strong></div><div><span>Today</span><strong>${amount(r.moved.metric, r.moved.to)}</strong></div></div>` : ''}
       ${kind ? `<fieldset class="aim-feel"><legend>${r.feel ? 'Thanks. Your next session takes this into account.' : 'How did it feel? Your stats can’t tell, and it changes what comes next.'}</legend>${theory.feel[kind].map(f => `<button type="button" data-aim-feel="${f.key}" aria-pressed="${r.feel === f.key}">${e(f.label)}</button>`).join('')}</fieldset>` : ''}
-      <div class="aim-actions"><button type="button" class="aim-go" data-aim-route="queue">Take it into a match</button><button type="button" class="aim-quiet" data-aim-route="profile">See your aim</button></div></section>`;
+      <div class="aim-actions"><button type="button" class="aim-go" data-aim-route="queue">Take it into a match</button><button type="button" class="aim-quiet" data-aim-route="profile">See your aim</button></div></div>
+      <div class="aim-done-orbit">${moments.orbit(view.orbit.now, { size:420, pop:landing ? view.orbit.now.today : null })}<span>Day ${view.orbit.now.days.length} of your ${view.orbit.now.year} orbit</span></div></section>`;
   }
 
   function renderToday() {
@@ -231,16 +225,39 @@
     const typed = $id('aimCallScore')?.value;
     const open = root.querySelector('details')?.open;
     const s = view?.session;
+    hear(s);
     let body;
     if (!theory || !view || !view.report.totalRuns && !(s && s.startedAt)) body = view && !view.report.totalRuns || !view ? welcome() : '';
     else if (s && s.startedAt !== null) body = cockpit(s);
-    else body = (view.result ? finished(view.result) : planned(s)) + `<div class="aim-row">${lastRun()}${week()}</div>`;
-    root.innerHTML = (note ? `<p class="aim-note" role="alert">${e(note)}</p>` : '') + body;
+    else body = (view.result ? finished(view.result) : moments.banner(view) + planned(s)) + (view.result ? `<div class="aim-row">${lastRun()}${moments.flickCard(view)}</div>` : `<div class="aim-row mo-row">${moments.orbitCard(view)}<div class="mo-side">${lastRun()}${moments.flickCard(view)}</div></div>`);
+    const html = (note ? `<p class="aim-note" role="alert">${e(note)}</p>` : '') + body;
+    if (html !== drawn) { root.innerHTML = html; drawn = html; }
     document.body.classList.toggle('aim-session-live', Boolean(s && s.startedAt !== null));
     if (typed && $id('aimCallScore')) $id('aimCallScore').value = typed;
     if (open && root.querySelector('details')) root.querySelector('details').open = true;
     if (focused) [...root.querySelectorAll('button,select,input')].find(el => focusKey(el) === focused)?.focus({ preventScroll:true });
     tickRest();
+  }
+  /* A run landing is the moment a session is made of, so it is played once, for as long as
+     `landing` names it. Drawing the same thing twice leaves the page alone, which is what
+     keeps a second update from starting it again. */
+  let landing = null, heard, drawn = null;
+  function hear(s) {
+    const b = s && s.startedAt !== null ? s.blocks[s.at] : null, done = view?.result?.id || '';
+    const now = b ? `${s.id}|${b.id}:${b.attempts.length}|${s.at}` : done ? `done|${done}` : '';
+    if (heard === now) return;
+    const first = heard === undefined;
+    heard = now;
+    landing = null;
+    if (first || !now) return;
+    const before = b && s.blocks[s.at - 1];
+    if (b && !b.attempts.length && !before?.attempts.length) return;
+    landing = now;
+    clearTimeout(hear.over);
+    hear.over = setTimeout(() => { landing = null; }, 1600);
+    // The run itself already makes a sound; this answers it a beat later.
+    const good = b ? b.attempts.length ? b.attempts[b.attempts.length - 1].pass : before.held : true;
+    if (good) setTimeout(() => playSound(b ? 'ok' : 'celebrate'), 320);
   }
   const focusKey = el => el.id || JSON.stringify(el.dataset);
   function tickRest() {
@@ -273,7 +290,8 @@
         <div class="aim-figures">${s.map ? tradeoff(s.map) : ''}
         ${s.history.filter(v => v !== null).length >= 2 ? `<figure class="aim-figure"><figcaption><strong>Best level, last 12 weeks</strong><span>${e(bandName(s.level))}, ${s.level.toFixed(1)} of 16</span></figcaption>${line(s.history, { h:260, labels:s.history.map((_, i) => i === 0 ? '12 weeks ago' : i === 11 ? 'Now' : ''), tips:s.history.map((v, i) => v === null ? '' : `${i === 11 ? 'This week' : plural(11 - i, 'week') + ' ago'}: ${v.toFixed(1)} of 16`) })}</figure>` : ''}</div></section>
       <div class="aim-row"><section class="aim-card"><h3>How long you take to warm up</h3>${c.measured ? `${line(c.buckets.map(b => b.ratio), { mark:1, labels:c.buckets.map((b, i) => i === 0 ? 'Run 1' : i === c.buckets.length - 1 ? `Run ${b.from}` : ''), tips:c.buckets.map(b => `Run ${b.from}${b.to > b.from ? ' to ' + b.to : ''}: ${signed(b.ratio - 1, 1)} on your usual`) })}<p>You reach your normal scores after about ${plural(c.warm, 'run')}.${c.tires ? ` They start to drop around run ${c.tires}.` : ' They hold up for as long as you usually play.'}</p>` : '<p>Not enough days to measure this yet, so sessions start with three warm-up runs.</p>'}</section>
-      <section class="aim-card"><h3>How well you know yourself</h3><p>${calls ? `Your called shots are off by ${(calls.miss * 100).toFixed(1)}% on average over ${plural(calls.n, 'session')}. ${Math.abs(calls.bias) < 0.02 ? 'You don’t lean high or low.' : calls.bias > 0 ? 'You tend to guess high.' : 'You tend to guess low.'}` : 'Each session ends with a called shot: you say a score, then try to land on it. Your record shows up here.'}</p></section></div>`;
+      <section class="aim-card"><h3>How well you know yourself</h3><p>${calls ? `Your called shots are off by ${(calls.miss * 100).toFixed(1)}% on average over ${plural(calls.n, 'session')}. ${Math.abs(calls.bias) < 0.02 ? 'You don’t lean high or low.' : calls.bias > 0 ? 'You tend to guess high.' : 'You tend to guess low.'}` : 'Each session ends with a called shot: you say a score, then try to land on it. Your record shows up here.'}</p></section></div>
+      <div class="aim-row mo-row">${moments.orbitCard(view)}<div class="mo-side">${moments.flickCard(view)}</div></div>`;
   }
 
   /* ------------------------------------------------------------------ theory */
@@ -293,7 +311,7 @@
         <div class="aim-demos">${['wrong', 'right'].map(w => `<figure><canvas data-demo="${w}" role="img" aria-label="${e(t.mistake[w])}"></canvas><figcaption><strong>${w === 'wrong' ? 'The usual mistake' : 'What to do instead'}</strong><p>${e(t.mistake[w])}</p></figcaption></figure>`).join('')}</div>
         <div class="aim-row"><section class="aim-card"><h3>When it’s going well</h3><p>${e(t.feels)}</p><h3>Things to tell yourself</h3><ul class="aim-cues">${t.cues.map(c => `<li>${e(c)}</li>`).join('')}</ul></section>
         <section class="aim-card"><h3>If this is you</h3><dl class="aim-fixes">${faults.map(f => `<dt>${e(f.title)}</dt><dd>${e(f.cue)}</dd>`).join('')}</dl><h3>Sensitivity</h3><p>Most people land between ${t.cm[0]} and ${t.cm[1]} cm for a full turn. It’s a range to try, not a rule.</p></section></div>
-        <p class="aim-sources">From ${cite(t.sources)}.</p></article>`
+        ${chapter === 'Static Clicking' && view ? moments.flickCard(view) : ''}<p class="aim-sources">From ${cite(t.sources)}.</p></article>`
       : `<article class="aim-chapter"><header><h2>How to practice</h2><p class="aim-why">What the coach believes, what it does about it, and how good the evidence is. “Measured” means a study with data. “Coaching” means very good aimers teach it and nobody has tested it.</p></header>
         <div class="aim-principles">${theory.principles.map(p => `<section><div><h3>${e(p.title)}</h3><span class="aim-grade ${p.grade}">${GRADE[p.grade]}</span></div><p>${e(p.body)}</p><p class="aim-inapp">${e(p.inApp)}</p><p class="aim-sources">${cite(p.sources)}</p></section>`).join('')}</div></article>`}`;
     demo.start();
@@ -444,6 +462,7 @@
       const r = await api.aimAction(action);
       note = r?.error || '';
       if (r?.view) view = r.view;
+      return r;
     } catch (err) {
       note = err?.message || 'Something went wrong. Try again.';
     } finally {
@@ -454,6 +473,10 @@
   function openChapter(name) { chapter = name; if (document.body.dataset.screen === 'theory') renderTheory(); else openScreen('theory'); }
 
   document.addEventListener('click', event => {
+    const set = event.target.closest('#coachToday [data-mo],#coachAim [data-mo],#theoryRoot [data-mo]')?.dataset.mo;
+    if (set === 'story') moments.story(view, { act:api ? act : async () => {}, share:api?.shareCard, native:Boolean(api?.shareCard) });
+    else if (set === 'story-later') { if (api) void act({ type:'story-seen' }); else { view.story.fresh = false; renderToday(); } }
+    else if (set === 'flicks') moments.flicks(view, { act, sample:api ? null : sample?.flicks });
     const el = event.target.closest('[data-aim],[data-aim-minutes],[data-aim-feel],[data-aim-route],[data-aim-skill],[data-aim-chapter],[data-aim-work],[data-aim-warm]');
     if (!el) return;
     const d = el.dataset;

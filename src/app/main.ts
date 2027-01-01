@@ -265,6 +265,7 @@ const shareCards = new ShareCards({
   },
   ghost: () => ghost.shareRecord(),
   dailyRecord: () => social.daily.shareRecord(),
+  yearRecord: () => aim.yearRecord(),
   window: () => window,
 });
 

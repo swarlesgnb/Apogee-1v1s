@@ -57,9 +57,22 @@ KovaaK's writes totals and a kill table. `mechanics.ts` reads from them, per run
 | `cm`, `fov`, `pauses` | settings and pauses |
 
 **There is no cursor path.** The coach cannot see overflicking, shaking or prediction, and
-never says it did. Those are asked about instead: after a session you pick what it felt
+never says it did from a stats file. Those are asked about instead: after a session you pick what it felt
 like, and the answer steers the next plan. Runs with fewer than 15 timed kills get no
 timing reading, and paused runs are left out of pace.
+
+### The one place it can see your hand
+
+The flick test (`flicks.ts`) records the pointer inside Apogee. It splits each flick into a
+first movement and the corrections after it, where the hand turns back or its speed falls
+away, then reports where the first movement landed, how many corrections followed, how long
+the settling took and how many clicks missed. Landing just short counts as good form, which
+is coaching advice (Viscose, MattyOW, Voltaic) and not a measured result.
+
+It is the desktop pointer at the desktop's own sensitivity, on a flat screen. So the app
+says to trust the shape more than the numbers, lets it speak only for Static Clicking, and
+only tells the coach when you ask it to. Cut-offs (35 percent past, three corrections, 260
+ms) are choices. Only the summary is kept, on your computer, never the paths.
 
 ## From numbers to a plan
 
@@ -88,6 +101,13 @@ These are Apogee's own ideas, built from the above. None has been tested on play
   calls are, apart from how good you are.
 - **Warm-up, measured.** The coach works out how many runs you need before you are at your
   usual level, and the queue screen tells you if you are not there yet.
+- **The year as an orbit.** Every day played is a star, set out from a circle by how far
+  above your own usual you aimed that day. The farthest one is your apogee. Days are
+  compared with the same scenarios on the days around them, never with themselves, so
+  improving all year does not make every late day look special. In January and February
+  Today opens with last year told as a short story, and the last page saves it as a picture.
+- **The flick test.** Thirty targets inside Apogee, with the real path of the pointer to
+  each. See the next section.
 - **Match debrief.** After a match, each round says what was different from your usual.
 
 Thresholds such as a 4 percent called-shot margin and the size of a stretch are

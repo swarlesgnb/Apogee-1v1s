@@ -16,6 +16,8 @@ import { join } from "node:path";
 import { appendRun, writeStatsFolder } from "../../../tools/fixtures/syntheticStats.ts";
 import { AimService } from "../../app/aimService.ts";
 import type { AimState } from "../../app/aimStore.ts";
+import { buildYear, orbitPoint, tellYear } from "./year.ts";
+import { readFlicks, readInput, type FlickInput, type Sample } from "./flicks.ts";
 import { loadSeason } from "../season/season.ts";
 import { readStatsFolder } from "../stats/folderCache.ts";
 import type { ParsedRun } from "../stats/parseStatsFile.ts";
@@ -221,7 +223,7 @@ check("a first run is not compared with anything", noteRun({ scenario: one.scena
   let clock = Date.now();
   const start = clock;
   writeStatsFolder(folder, { runs: 200, seed: 3, end: new Date(start - 30 * 3_600_000), seasonShare: 1 });
-  let disk: AimState = { version: 1, minutes: 15, skill: null, session: null, seen: 0, results: [], showing: null };
+  let disk: AimState = { version: 1, minutes: 15, skill: null, session: null, seen: 0, results: [], showing: null, flicks: [], storySeen: 0 };
   const launched: string[] = [];
   const open = () => new AimService({
     statsDir: () => folder, broadcast: () => {}, launch: async (s) => { launched.push(s); return { ok: true }; },
@@ -250,6 +252,53 @@ check("a first run is not compared with anything", noteRun({ scenario: one.scena
   check("a session ended before any run leaves no record", disk.session === null && disk.results.length === 1);
   check("an unknown action changes nothing", (await app.action({ type: "launch", scenario: "calc.exe" })).error === undefined && !launched.includes("calc.exe"));
   rmSync(folder, { recursive: true });
+}
+
+// --- a year as an orbit ------------------------------------------------------------------
+{
+  const pool = scenarios.filter((s) => s.category === S && s.window === 0);
+  const at = (m: number, d: number, i: number) => new Date(2026, m, d, 20, i * 2).getTime();
+  const runs: CoachRun[] = [];
+  for (let m = 0; m < 12; m++) for (let d = 1; d <= 10; d++) for (let i = 0; i < 12; i++)
+    runs.push({ scenario: pool[0].scenario, score: (800 + m * 20) * (m === 4 && d === 7 ? 1.08 : 1 + ((i * 7 + d) % 5 - 2) * 0.01), at: at(m, d, i), mech: M() });
+  const now = new Date(2027, 0, 1, 12).getTime();
+  const y = buildYear(runs, 2026, now), t = tellYear(runs, 2026, scenarios, 4, y)!;
+  check("the orbit has a point for each day played", y.days.length === 120 && y.length === 365 && y.today === null);
+  check("its apogee is the day furthest above the player's own usual", y.apogee?.day === "2026-05-07", y.apogee);
+  check("a day late in a good year is not an apogee only because the scores are higher", Math.abs(y.days[y.days.length - 2].form!) < 0.03);
+  check("the story counts days in a row, months and the climb", t.streak === 10 && t.months.every((n) => n === 120) && Math.abs(t.climb!.gain - 0.27) < 0.05, t);
+  check("the time of day is only told when it is a habit", t.hours?.from === 19 || t.hours?.from === 20, t.hours);
+  check("too little play has no story", tellYear(runs.slice(0, 30), 2026, scenarios, 4, buildYear(runs.slice(0, 30), 2026, now)) === null);
+  const next = buildYear(runs, 2027, now);
+  check("a new year starts empty, on its first day", next.today === 1 && next.days.length === 0 && next.apogee === null);
+  check("a leap year has its extra day", buildYear([], 2028, now).length === 366);
+  const [x0, y0] = orbitPoint({ n: 1, form: 0 }, 365, 100, 50, 20);
+  check("the first of January is at the top", Math.abs(x0 - 100) < 1e-9 && Math.abs(y0 - 50) < 1e-9);
+}
+
+// --- flicks ------------------------------------------------------------------------------
+{
+  /** A hand that lands `land` of the way, waits, then fixes in `steps` and clicks. */
+  const hand = (land: number, steps: number, wait: number, misses = 0, back = -0.5) => Array.from({ length: 20 }, (_, i): FlickInput => {
+    const right = i % 2 ? 1 : -1, D = 400, path: Sample[] = [];
+    let t = 1000;
+    const move = (a: number, b: number, ms: number) => { for (let k = 0; k <= ms; k += 4) { const u = k / ms; path.push([t + k, right * D * (a + (b - a) * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5)), 0]); } t += ms + 4; };
+    move(0, 0, 160); move(0, land, 200);
+    for (let s = 0; s < steps; s++) { const a = s === 0 ? land : 1 + (land - 1) * back ** s, b = s === steps - 1 ? 1 : 1 + (land - 1) * back ** (s + 1); move(a, b, 90); }
+    move(1, 1, wait);
+    return { from: [0, 0], to: [right * D, 0], r: 20, misses, path };
+  });
+  const says = (i: FlickInput[]) => readFlicks(i)!;
+  const over = says(hand(1.2, 1, 40)), short = says(hand(0.92, 1, 40)), shaky = says(hand(1.045, 4, 30, 0, -0.85)), doubt = says(hand(1, 0, 420)), rush = says(hand(0.97, 1, 20, 1));
+  check("going past the target reads as overflicking", over.fault === "overflick" && over.over === 1, over.landing);
+  check("and how far past is measured in target widths", Math.abs(over.landing - 4) < 0.6, over.landing);
+  check("landing just short reads as good", short.fault === "balanced" && short.short === 1 && short.fixes === 1, [short.landing, short.fixes]);
+  check("a string of small fixes reads as shaky", shaky.fault === "shaky", [shaky.fixes, shaky.fault]);
+  check("sitting on the target reads as doubt", doubt.fault === "doubt", [doubt.settle, doubt.move]);
+  check("missed clicks come before everything else", rush.fault === "rushing");
+  check("paths are turned to one line, ending on the target", over.flicks.every((f) => Math.abs(f.line[f.line.length - 1][0] - 1) < 0.02));
+  check("too few flicks are not read", readFlicks(hand(1, 1, 40).slice(0, 8)) === null);
+  check("nonsense from the screen is dropped", readInput([{ from: [0, 0], to: ["a", 1], r: 1, misses: 0, path: [] }, null, 4, { from: [0, 0], to: [1, 1], r: 9, misses: 0, path: [[0, NaN, 0]] }]).length === 0);
 }
 
 // --- a real folder -----------------------------------------------------------------------

@@ -129,6 +129,7 @@ ${style}
 <style>${readFileSync(new URL("crowns.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("practice-ux.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("coach.css", RENDERER_DIR), "utf8")}</style>
+<style>${readFileSync(new URL("moments.css", RENDERER_DIR), "utf8")}</style>
 </head><body data-screen="queue">
 ${body}
 <script id="apogee-snapshot" type="application/json">${snapshot}</script>
@@ -172,6 +173,7 @@ ${rendererJs}
 <script>${readFileSync(new URL("crowns.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("race.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("practice-home.js", RENDERER_DIR), "utf8")}</script>
+<script>${readFileSync(new URL("moments.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("coach.js", RENDERER_DIR), "utf8")}</script>
 </body></html>
 `;
