@@ -323,8 +323,8 @@ function readinessOf(runs: CoachRun[], curve: SessionCurve, ratio: Map<CoachRun,
   return { state: tired ? "tired" : "ready", runs: n, left: 0 };
 }
 
-export function byScenario(runs: CoachRun[]): Map<string, CoachRun[]> {
-  const out = new Map<string, CoachRun[]>();
+export function byScenario<T extends { scenario: string }>(runs: T[]): Map<string, T[]> {
+  const out = new Map<string, T[]>();
   for (const run of runs) {
     const list = out.get(run.scenario);
     if (list) list.push(run);

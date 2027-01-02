@@ -67,8 +67,10 @@ window.ApogeeMoments = (() => {
       ${view.story ? `<button type="button" class="aim-quiet" data-mo="story">See your ${view.story.year}</button>` : ''}</div></section>`;
   }
 
+  const hours = s => s >= 36000 ? Math.round(s / 3600).toLocaleString('en-US') : (s / 3600).toFixed(1).replace(/\.0$/, '');
+
   const banner = view => view.story?.fresh ? `<section class="mo-banner"><div class="mo-banner-orbit" aria-hidden="true">${orbit(view.orbit.last, { size:460 })}</div>
-    <div><h2>Your ${view.story.year} in orbit</h2><p>${plural(view.story.runs, 'run')} · ${plural(view.story.days, 'day')} of practice</p>
+    <div><h2>Your ${view.story.year} in KovaaK’s</h2><p>${plural(view.story.runs, 'run')}${view.story.timed.all && view.story.seconds >= 3600 ? ` · ${hours(view.story.seconds)} hours` : ''} · ${plural(view.story.days, 'day')}</p>
     <div class="aim-actions"><button type="button" class="aim-quiet" data-mo="story">Watch recap <span aria-hidden="true">→</span></button><button type="button" class="aim-quiet" data-mo="story-later" aria-label="Dismiss year recap" title="Dismiss year recap">×</button></div></div></section>` : '';
 
   /* ------------------------------------------------------------------- stage */
@@ -89,14 +91,17 @@ window.ApogeeMoments = (() => {
 
   /* ------------------------------------------------------------------- story */
 
-  function thenAndNow(shape) {
-    const size = 420, c = size / 2, R = size * 0.33;
-    const at = (i, level) => { const a = -Math.PI / 2 + i * Math.PI / 3, r = R * Math.max(0.03, Math.min(1, (level ?? 0) / 16)); return [c + Math.cos(a) * r, c + Math.sin(a) * r].map(v => v.toFixed(1)).join(); };
-    const poly = levels => levels.map((v, i) => at(i, v)).join(' ');
-    return `<svg class="aim-constellation" viewBox="0 0 ${size} ${size}" role="img" aria-label="Your six skills then and at the end of the year">${[4, 8, 12, 16].map(n => `<polygon class="aim-ring" points="${poly(Array(6).fill(n))}"/>`).join('')}
-      <polygon class="aim-best mo-grow" points="${poly(shape.to)}"/><polygon class="aim-floor" points="${poly(shape.from)}"/>
-      ${shape.skills.map((s, i) => { const a = -Math.PI / 2 + i * Math.PI / 3, x = c + Math.cos(a) * (R + 16), y = c + Math.sin(a) * (R + 20), [p, q] = s.split(' '); return `<g class="aim-star${s === shape.grew ? ' on' : ''}"><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${Math.abs(Math.cos(a)) < 0.1 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end'}"><tspan x="${x.toFixed(1)}">${e(p)}</tspan><tspan x="${x.toFixed(1)}" dy="1.15em">${e(q)}</tspan></text></g>`; }).join('')}</svg>
-      <div class="aim-legend"><span><i class="dashed"></i>End of ${MONTHS[shape.since]}</span><span><i class="solid"></i>End of the year</span></div>`;
+  const KIND = { clicking:'Clicking', tracking:'Tracking', switching:'Switching' };
+  /** How the time split, with every scenario sorted by how it is played. */
+  const split = kinds => `<div class="mo-split"><div class="mo-split-bar" aria-hidden="true">${kinds.map(k => `<i class="${k.kind}" style="flex-grow:${Math.max(0.01, k.share).toFixed(4)}"></i>`).join('')}</div>
+      <ul>${kinds.map((k, i) => `<li class="${k.kind}" style="animation-delay:${i * 140}ms"><strong>${KIND[k.kind]}</strong><b>${Math.round(k.share * 100)}%</b><span>${k.seconds >= 3600 ? hours(k.seconds) + ' hours' : Math.max(1, Math.round(k.seconds / 60)) + ' min'} on ${plural(k.scenarios, 'scenario')}</span></li>`).join('')}</ul></div>`;
+  /** The year in order, one square to a run, lit where it beat the old best. */
+  function wall({ wall:cells, per, runs }, total) {
+    const cols = Math.max(12, Math.ceil(Math.sqrt(cells.length * 1.35))), rows = Math.ceil(cells.length / cols);
+    const at = i => `M${i % cols * 10} ${Math.floor(i / cols) * 10}h8v8h-8z`;
+    const some = [...cells].map((c, i) => [Number(c), i]);
+    const lit = [[1, 3], [4, 6], [7, 9]].map(([lo, hi]) => some.filter(([v]) => v >= lo && v <= hi).map(([, i]) => at(i)).join(''));
+    return `<svg class="mo-wall" viewBox="0 0 ${cols * 10 - 2} ${rows * 10 - 2}" role="img" aria-label="${e(`${plural(runs, 'personal best')} in ${plural(total, 'run')}`)}"><path class="off" d="${some.filter(([v]) => !v).map(([, i]) => at(i)).join('')}"/>${lit.map((d, i) => d ? `<path class="lit l${per === 1 ? 3 : i + 1}" d="${d}"/>` : '').join('')}</svg>`;
   }
   // The same sky every time, so moving between scenes does not shuffle it.
   const sky = (() => {
@@ -109,16 +114,30 @@ window.ApogeeMoments = (() => {
 
   function scenes(view) {
     const s = view.story, last = view.orbit.last, out = [];
-    out.push({ art:orbit(last, { size:560, play:true }), h:`Your ${s.year}.`, p:`${plural(s.runs, 'run')} over ${plural(s.days, 'day')}. Every dot is a day you played.` });
+    out.push({ art:orbit(last, { size:560, play:true }), h:`Your ${s.year}.`,
+      p:`${plural(s.runs, 'run')} over ${plural(s.days, 'day')}. ${s.saved ? `${(s.runs - s.saved).toLocaleString('en-US')} of them are still in your KovaaK’s stats folder. The other ${s.saved.toLocaleString('en-US')} were saved to your Apogee account.` : 'That’s everything in your KovaaK’s stats folder, not just the Apogee stuff.'}${s.from ? ` It only goes back to ${new Date(s.from + 'T12:00').toLocaleDateString('en-US', { month:'long', day:'numeric' })}, so that’s where this starts.` : ''}` });
+    const sum = rows => `<dl class="mo-sum">${rows.filter(([n]) => n !== '0').map(([n, label], i) => `<div style="animation-delay:${i * 160}ms"><dd>${n}</dd><dt>${label}</dt></div>`).join('')}</dl>`;
+    const kills = s.kills.toLocaleString('en-US'), different = s.scenarios.toLocaleString('en-US'), timed = s.timed.runs.toLocaleString('en-US');
+    // Older runs can come back without their times. Then the hours are only some of the year's, and say so.
+    if (!s.timed.all) out.push({ art:sum([[different, 'different scenarios'], [s.runs.toLocaleString('en-US'), 'runs'], [s.days.toLocaleString('en-US'), 'days played']]),
+      h:`${different} scenarios.`, p:s.seconds >= 3600 ? `Only ${timed} of your runs still say how long they took. Just those add up to ${hours(s.seconds)} hours${s.kills ? ` and ${kills} targets killed` : ''}, so the real total is higher.` : 'Your older runs don’t say how long they took, so there’s no total for hours.' });
+    else if (s.seconds >= 3600) out.push({ art:sum([[hours(s.seconds), 'hours in runs'], [kills, 'targets killed'], [different, 'different scenarios']]),
+      h:`${hours(s.seconds)} hours in.`, p:`${s.seconds >= 86400 ? `That’s ${(s.seconds / 86400).toFixed(1).replace(/\.0$/, '')} days straight, no sleep.` : s.seconds >= 72000 ? 'Almost a full day of staring at circles.' : 'All of it staring at circles.'} Menus and loading don’t count, only time inside runs.` });
     const busy = s.months.indexOf(Math.max(...s.months)), top = Math.max(...s.months);
     out.push({ art:`<div class="mo-months" role="img" aria-label="Runs each month">${s.months.map((n, i) => `<span class="${i === busy ? 'top' : ''}" data-tip="${MONTHS[i]}: ${plural(n, 'run')}"><b>${i === busy ? n.toLocaleString('en-US') : ''}</b><i style="--h:${n ? Math.max(0.015, n / top).toFixed(3) : 0};animation-delay:${i * 60}ms"></i><small>${MONTHS[i][0]}</small></span>`).join('')}</div>`,
       h:s.streak >= 3 ? `${plural(s.streak, 'day')} in a row.` : `${MONTHS[busy]} was the big one.`,
-      p:[s.streak >= 3 ? `That was your longest streak, and ${MONTHS[busy]} was your busiest month.` : `You played ${plural(top, 'run')} in it.`, s.hours ? `${Math.round(s.hours.share * 100)}% of your runs started between ${clock(s.hours.from)} and ${clock((s.hours.from + 2) % 24)}.` : ''].filter(Boolean).join(' ') });
-    out.push({ art:`<ol class="mo-most">${s.most.map((m, i) => `<li style="animation-delay:${i * 140}ms"><strong>${e(m.label)}</strong><span>${plural(m.runs, 'run')}</span><i style="width:${(m.runs / s.most[0].runs * 100).toFixed(1)}%"></i></li>`).join('')}</ol>`,
+      p:[s.streak >= 3 ? `That was your longest streak, and ${MONTHS[busy]} was your busiest month.` : `You played ${plural(top, 'run')} in it.`, `Your biggest day was ${date(s.biggest.day)} with ${plural(s.biggest.runs, 'run')}.`, s.hours ? `${Math.round(s.hours.share * 100)}% of your runs started between ${clock(s.hours.from)} and ${clock((s.hours.from + 2) % 24)}.` : ''].filter(Boolean).join(' ') });
+    if (s.kinds.length > 1) {
+      const up = s.kinds.filter(k => k.gain !== null && k.gain >= 0.01).sort((a, b) => b.gain - a.gain)[0], most = s.kinds[0];
+      out.push({ art:split(s.kinds), h:most.share >= 0.5 ? `Mostly ${most.kind}.` : `${KIND[most.kind]}, then ${s.kinds[1].kind}.`,
+        p:[s.timed.all ? `That’s where your time went, across all ${plural(s.scenarios, 'scenario')}.` : `That’s just the ${timed} runs that still say how long they took.`, up ? `${s.timed.all ? KIND[up.kind] : `Over the whole year, ${up.kind}`} went up the most, usually by about ${pct(up.gain, 0)} a scenario.` : ''].filter(Boolean).join(' ') });
+    }
+    out.push({ art:`<ol class="mo-most">${s.most.map((m, i) => `<li style="animation-delay:${i * 110}ms"><strong>${e(m.label)}</strong><span>${plural(m.runs, 'run')}</span><i style="width:${(m.runs / s.most[0].runs * 100).toFixed(1)}%"></i></li>`).join('')}</ol>`,
       h:'You really like this one.', p:`You played ${plural(s.scenarios, 'different scenario', 'different scenarios')}, and ${s.most[0].label} more than anything else.` });
-    if (s.climb) out.push({ art:`<div class="mo-climb"><div><span>Your first runs</span><b>${num(s.climb.from)}</b></div><div class="to"><span>Your last runs</span><b>${num(s.climb.to)}</b></div></div>`,
-      h:`Up ${pct(s.climb.gain, 0)}.`, p:`${s.climb.label} went up the most. That’s your normal score, not one lucky run, and it took ${plural(s.climb.runs, 'run')}.` });
-    if (s.shape) out.push({ art:thenAndNow(s.shape), h:`${s.shape.grew} came the furthest.`, p:`Dashed is you at the end of ${MONTHS[s.shape.since]}. Solid is where you ended up.` });
+    if (s.bests.runs) out.push({ art:wall(s.bests, s.runs), h:`${plural(s.bests.runs, 'new PB')}.`,
+      p:`${s.bests.per === 1 ? 'Every square is a run, in order. The bright ones' : `Every square is ${s.bests.per} runs, in order. The brighter it is, the more of them`} beat your old best on that scenario.` });
+    if (s.climbs.length) { const [c, ...rest] = s.climbs; out.push({ art:`<div class="mo-climb"><div><span>Your first runs</span><b>${num(c.from)}</b></div><div class="to"><span>Your last runs</span><b>${num(c.to)}</b></div></div>${rest.length ? `<ul class="mo-also">${rest.map(r => `<li><strong>${e(r.label)}</strong><span>${num(r.from)} to ${num(r.to)}</span><b>+${pct(r.gain, 0)}</b></li>`).join('')}</ul>` : ''}`,
+      h:`Up ${pct(c.gain, 0)}.`, p:`${c.label} went up the most. That’s your normal score, not one lucky run, and it took ${plural(c.runs, 'run')}.` }); }
     if (s.apogee) out.push({ art:orbit({ ...last, days:last.days }, { size:560, label:'+' + pct(s.apogee.form) }), cls:'apogee', h:date(s.apogee.day, true) + '.',
       p:`Your apogee, aka your best day. ${plural(s.apogee.runs, 'run')}, ${pct(s.apogee.form)} above your usual, mostly on ${s.apogee.label}.` });
     const focus = view.report.focus;

@@ -18,7 +18,9 @@ import { FAULTS, FEEL, isSkill, LENSES, PRINCIPLES, SKILLS, SOURCES, THEORY, typ
 import { loadSeason } from "../core/season/season.ts";
 import { readStatsFolder } from "../core/stats/folderCache.ts";
 import { readFlicks, readInput, type FlickReading } from "../core/aim/flicks.ts";
-import { buildYear, tellYear, type Year, type YearStory } from "../core/aim/year.ts";
+import { buildYear, tellYear, type Year, type YearRun, type YearStory } from "../core/aim/year.ts";
+import { runDurationSeconds } from "../core/stats/duration.ts";
+import { withSaved, type SavedHistory } from "../core/history/savedRuns.ts";
 import type { AimState, StoredFlicks, StoredResult } from "./aimStore.ts";
 
 /** A session nobody has touched for this long is over. */
@@ -30,6 +32,8 @@ interface Deps {
   launch: (scenario: string) => Promise<{ ok: boolean; error?: string }>;
   store: { load: () => AimState; save: (state: AimState) => void };
   now?: () => number;
+  /** Runs the account still has and the stats folder may not, for last year's recap only. */
+  saved?: Pick<SavedHistory, "stamp" | "runs">;
 }
 
 export interface AimView {
@@ -74,14 +78,22 @@ export class AimService {
     };
   }
 
-  private runs(): CoachRun[] {
+  /** Every run in the stats folder, whatever the scenario and whether or not Apogee was open. */
+  private everyRun(): (YearRun & CoachRun)[] {
     const dir = this.deps.statsDir();
     if (!dir) return [];
     return readStatsFolder(dir)
-      // A file that disagrees with itself is no evidence of how somebody aims.
-      .filter(({ run }) => run.playedAt !== null && run.coherent)
-      .map(({ run }) => ({ scenario: run.scenario, score: run.score, at: run.playedAt!.getTime(), mech: run.mech }))
+      .filter(({ run }) => run.playedAt !== null)
+      .map(({ run }) => ({
+        scenario: run.scenario, score: run.score, at: run.playedAt!.getTime(), mech: run.mech, sound: run.coherent,
+        secs: runDurationSeconds(run.challengeStart, run.playedAt), shots: run.shots, hits: run.hits, kills: run.kills, sha: run.sha,
+      }))
       .sort((a, b) => a.at - b.at);
+  }
+
+  /** The ones the coach may judge by: a file that disagrees with itself is no evidence of how somebody aims. */
+  private runs(every: (YearRun & CoachRun)[] = this.everyRun()): CoachRun[] {
+    return every.filter((r) => r.sound !== false);
   }
 
   private report(runs: CoachRun[], season = this.season()): CoachReport {
@@ -125,27 +137,29 @@ export class AimService {
     this.save({ session: null, skill: null, results: [...this.s.results, { ...result, scenarios }], showing: s.kind === "warmup" ? null : s.id });
   }
 
-  private lastYear(runs: CoachRun[], scenarios: CoachScenario[], windowSize: number) {
+  /** The folder's year, and whatever the account still has that the folder does not. */
+  private lastYear(folder: YearRun[]) {
     const now = this.now(), year = new Date(now).getFullYear() - 1;
-    const count = runs.filter((r) => new Date(r.at).getFullYear() <= year).length;
-    const key = `${year}:${count}:${scenarios.length}`;
+    const count = folder.filter((r) => new Date(r.at).getFullYear() <= year).length;
+    const key = `${year}:${count}:${this.deps.saved?.stamp() ?? ""}`;
     if (this.past?.key !== key) {
-      const picture = count ? buildYear(runs, year, now) : null;
-      this.past = { key, picture: picture?.runs ? picture : null, story: picture ? tellYear(runs, year, scenarios, windowSize, picture) : null };
+      const runs = this.deps.saved ? withSaved(folder, this.deps.saved.runs(folder)) : folder;
+      const picture = runs.length ? buildYear(runs, year, now) : null;
+      this.past = { key, picture: picture?.runs ? picture : null, story: picture ? tellYear(runs, year, picture) : null };
     }
     return this.past;
   }
 
   /** What the year's share card is drawn from, or null with too little played. */
   yearRecord(): { picture: Year; story: YearStory } | null {
-    const season = this.season();
-    const { picture, story } = this.lastYear(this.runs(), season.scenarios, season.windowSize);
+    const { picture, story } = this.lastYear(this.everyRun());
     return picture && story ? { picture, story } : null;
   }
 
   view(extra?: CoachRun): AimView {
-    let runs = this.runs();
-    if (extra && !runs.some((r) => r.at === extra.at && r.scenario === extra.scenario)) runs = [...runs, extra].sort((a, b) => a.at - b.at);
+    let every = this.everyRun();
+    if (extra && !every.some((r) => r.at === extra.at && r.scenario === extra.scenario)) every = [...every, extra].sort((a, b) => a.at - b.at);
+    const runs = this.runs(every);
     this.catchUp(runs);
     const season = this.season();
     const report = this.report(runs, season);
@@ -156,10 +170,10 @@ export class AimService {
       // Not saved: a plan nobody has started follows the report as it changes.
       session = this.plan(runs, report, season.scenarios);
     }
-    const past = this.lastYear(runs, season.scenarios, season.windowSize);
+    const past = this.lastYear(every);
     const today = new Date(this.now());
     return {
-      orbit: { now: buildYear(runs, today.getFullYear(), this.now()), last: past.picture },
+      orbit: { now: buildYear(every, today.getFullYear(), this.now()), last: past.picture },
       story: past.story ? { ...past.story, fresh: today.getMonth() < 2 && this.s.storySeen < past.story.year } : null,
       flicks: this.s.flicks[this.s.flicks.length - 1] ?? null,
       connected: this.deps.statsDir() !== null,

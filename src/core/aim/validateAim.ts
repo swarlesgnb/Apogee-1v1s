@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { appendRun, writeStatsFolder } from "../../../tools/fixtures/syntheticStats.ts";
 import { AimService } from "../../app/aimService.ts";
 import type { AimState } from "../../app/aimStore.ts";
-import { buildYear, orbitPoint, tellYear } from "./year.ts";
+import { buildYear, kindOf, orbitPoint, tellYear, type YearRun } from "./year.ts";
 import { readFlicks, readInput, type FlickInput, type Sample } from "./flicks.ts";
 import { loadSeason } from "../season/season.ts";
 import { readStatsFolder } from "../stats/folderCache.ts";
@@ -262,13 +262,28 @@ check("a first run is not compared with anything", noteRun({ scenario: one.scena
   for (let m = 0; m < 12; m++) for (let d = 1; d <= 10; d++) for (let i = 0; i < 12; i++)
     runs.push({ scenario: pool[0].scenario, score: (800 + m * 20) * (m === 4 && d === 7 ? 1.08 : 1 + ((i * 7 + d) % 5 - 2) * 0.01), at: at(m, d, i), mech: M() });
   const now = new Date(2027, 0, 1, 12).getTime();
-  const y = buildYear(runs, 2026, now), t = tellYear(runs, 2026, scenarios, 4, y)!;
+  const y = buildYear(runs, 2026, now), t = tellYear(runs, 2026, y)!;
   check("the orbit has a point for each day played", y.days.length === 120 && y.length === 365 && y.today === null);
   check("its apogee is the day furthest above the player's own usual", y.apogee?.day === "2026-05-07", y.apogee);
   check("a day late in a good year is not an apogee only because the scores are higher", Math.abs(y.days[y.days.length - 2].form!) < 0.03);
-  check("the story counts days in a row, months and the climb", t.streak === 10 && t.months.every((n) => n === 120) && Math.abs(t.climb!.gain - 0.27) < 0.05, t);
+  check("the story counts days in a row, months and the climb", t.streak === 10 && t.months.every((n) => n === 120) && Math.abs(t.climbs[0].gain - 0.27) < 0.05, t);
   check("the time of day is only told when it is a habit", t.hours?.from === 19 || t.hours?.from === 20, t.hours);
-  check("too little play has no story", tellYear(runs.slice(0, 30), 2026, scenarios, 4, buildYear(runs.slice(0, 30), 2026, now)) === null);
+  check("too little play has no story", tellYear(runs.slice(0, 30), 2026, buildYear(runs.slice(0, 30), 2026, now)) === null);
+  // The recap is the whole folder: other people's scenarios, and files the coach will not judge by.
+  const minute = (scenario: string, shots: number, hits: number, kills: number, n: number, score = (i: number) => 1000 + i): YearRun[] =>
+    Array.from({ length: n }, (_, i) => ({ scenario, score: score(i), at: new Date(2026, 9, 1 + i, 21).getTime(), mech: M(), secs: 60, shots, hits, kills }));
+  const click = minute("somebody else's wall", 130, 118, 118, 20), track = minute("somebody else's strafes", 5900, 3100, 0, 30), swap = minute("somebody else's bots", 5900, 2600, 110, 10);
+  check("a scenario no list knows is sorted by how it is played", kindOf(click) === "clicking" && kindOf(track) === "tracking" && kindOf(swap) === "switching");
+  check("a bot that takes seconds to kill is tracking, and three clicks a target is still clicking", kindOf(minute("air", 5900, 860, 3, 1)) === "tracking" && kindOf(minute("blink", 82, 69, 23, 1)) === "clicking");
+  check("a run with nothing hit is not sorted", kindOf(minute("afk", 40, 0, 0, 1)) === null);
+  const odd = { ...click[19], at: click[19].at + 60_000, score: 99_999, sound: false };
+  const mixed = [...click, ...track, ...swap, odd], w = tellYear(mixed, 2026, buildYear(mixed, 2026, now))!;
+  check("the recap counts every run in the folder, in a season or not", w.runs === 61 && w.scenarios === 3 && w.seconds === 61 * 60 && w.kills === 118 * 21 + 110 * 10, w);
+  check("and splits the time by kind, most first", w.kinds.map((k) => k.kind).join() === "tracking,clicking,switching" && Math.abs(w.kinds.reduce((n, k) => n + k.share, 0) - 1) < 1e-9, w.kinds);
+  check("a best is beating yourself: never the first run, never a file that disagrees with itself", w.bests.runs === 19 + 29 + 9 && w.bests.per === 1 && w.bests.wall.length === 61, w.bests);
+  check("a folder that starts late says so", w.from === "2026-10-01" && t.from === null);
+  const many = Array.from({ length: 5000 }, (_, i): YearRun => ({ ...click[0], score: i, at: new Date(2026, 0, 1 + (i % 300), 20, 0, i % 3600).getTime() }));
+  check("a huge year still fits on the wall", tellYear(many, 2026, buildYear(many, 2026, now))!.bests.wall.length <= 1400);
   const next = buildYear(runs, 2027, now);
   check("a new year starts empty, on its first day", next.today === 1 && next.days.length === 0 && next.apogee === null);
   check("a leap year has its extra day", buildYear([], 2028, now).length === 366);

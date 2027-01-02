@@ -50,8 +50,11 @@ function picture(p: BrandPalette, year: Year, x: number, y: number, size: number
 const count = (n: number) => n.toLocaleString("en-US");
 
 function facts(s: YearStory): [string, string][] {
-  const out: [string, string][] = [[count(s.runs), "runs"], [count(s.days), s.days === 1 ? "day" : "days"]];
-  if (s.streak >= 3) out.push([count(s.streak), "days in a row"]);
+  const out: [string, string][] = [[count(s.runs), "runs"]];
+  // Hours only when they are the whole year's. A card goes to people who cannot ask what is missing.
+  if (s.timed.all && s.seconds >= 3600) out.push([count(Math.round(s.seconds / 3600)), s.seconds < 5400 ? "hour" : "hours"]);
+  out.push([count(s.days), s.days === 1 ? "day" : "days"]);
+  if (out.length < 3 && s.streak >= 3) out.push([count(s.streak), "days in a row"]);
   return out;
 }
 
@@ -65,7 +68,7 @@ export function yearCardSvg(input: YearCardInput, o: ShareCardOptions): string {
   const out = [defs(p, w, h, o.fontCss, w, 0)];
   const best = input.picture.apogee;
   const bestLine = best ? `+${(best.form! * 100).toFixed(1)}% on my usual, ${dateLine(best.day).replace(/ \d{4}$/, "")}` : "";
-  const climbLine = s.climb ? `${s.climb.label}, up ${(s.climb.gain * 100).toFixed(0)}%` : "";
+  const climb = s.climbs[0], climbLine = climb ? `${climb.label}, up ${(climb.gain * 100).toFixed(0)}%` : "";
   if (tall) {
     const C = w / 2;
     out.push(starfield(`year-${input.picture.year}-tall`, w, h, 90, starInk(p), [[60, 60, w - 120, h - 120]]), registration(w, h, 48, 34, p.ink, 0.35));

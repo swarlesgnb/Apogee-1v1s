@@ -112,7 +112,7 @@ async function drive(win) {
   await wait(3000);
   await shot("10-story");
   const titles = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 14; i++) {
     titles.push(await run(`document.querySelector(".mo-words h1").innerText`));
     assert.ok(await run(`(()=>{const e=document.querySelector(".mo-stage");return e.scrollWidth-e.clientWidth<=2&&e.scrollHeight-e.clientHeight<=2})()`), "a scene fits the window: " + titles.at(-1));
     if (!(await run(`!!document.querySelector('[data-mo="next"]')`))) break;

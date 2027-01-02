@@ -44,6 +44,7 @@ import { buildSnapshot, type Snapshot } from "../core/report/snapshot.ts";
 import { renderRankSheet } from "../core/report/rankSheet.ts";
 import { DARK_CHROME } from "../core/report/contrast.ts";
 import { scanStatsFolder, type ScenarioHistory } from "../core/history/history.ts";
+import { downloadSavedRuns, SavedHistory } from "../core/history/savedRuns.ts";
 import { isPrimed, primeStatsFolder, saveDiskCache, useDiskCache } from "../core/stats/folderCache.ts";
 import { SignInCancelled, signInWithSteam } from "../core/sync/steamAuth.ts";
 import {
@@ -82,6 +83,7 @@ import {
   SessionUnreachable,
   signIn,
   signOut,
+  supabase,
   type ApogeeSession,
 } from "./session.ts";
 import { candidateStatsFolders, findStatsFolder, statsFolderOverride, watchStatsFolder, type StatsWatcher } from "./watcher.ts";
@@ -231,12 +233,16 @@ const ghost = new GhostService({
   launch: (scenario) => launchKovaaks(scenario),
 });
 
+/** What the account remembers of last year, for the recap (core/history/savedRuns.ts). */
+const savedHistory = new SavedHistory(join(app.getPath("userData"), "cloud-history"), () => state.session?.playerId ?? null);
+
 /**
  * The aim coach (aimService.ts): what to work on, and the session that works on it. Local
  * only, and never part of a rating.
  */
 const aim = new AimService({
   statsDir: () => state.statsDir,
+  saved: savedHistory,
   broadcast: (view) => broadcast("apogee:aim", view),
   store: { load: loadAimState, save: saveAimState },
   launch: (scenario) => launchKovaaks(scenario),
@@ -739,6 +745,22 @@ async function keepHistoryCurrent(reason: string, only?: string[]): Promise<void
     if (result.errors.length) console.warn(`history upload (${reason}): ${result.errors.join("; ")}`);
   } catch (err) {
     console.warn(`history upload (${reason}): ${friendlyError(err)}`);
+  }
+}
+
+/**
+ * Fetch the account's runs from before this year, once a year, so a recap is not cut short
+ * by a stats folder that was. Tried again on the next way in if it fails.
+ */
+async function keepLastYear(): Promise<void> {
+  const me = state.session?.playerId;
+  const thisYear = new Date(new Date().getFullYear(), 0, 1);
+  if (!me || savedHistory.covers(me, thisYear)) return;
+  try {
+    savedHistory.save(me, await downloadSavedRuns(supabase(), me, thisYear));
+    if (state.session?.playerId === me) broadcast("apogee:aim", aim.view());
+  } catch (err) {
+    console.warn(`last year's saved runs: ${friendlyError(err)}`);
   }
 }
 
@@ -2282,7 +2304,7 @@ async function restoreSignedIn(attempt = 0): Promise<void> {
   }
 
   // Whatever was played while the app was shut.
-  void keepHistoryCurrent("session restored");
+  void keepHistoryCurrent("session restored").then(keepLastYear);
 
   // And the duel board, for the same reason: somebody who was challenged while the
   // app was shut should be told on the way in rather than the next time they think
@@ -2524,7 +2546,7 @@ ipcMain.handle("apogee:signIn", async () => {
     void refreshDuels("signed in");
     void queueBoard.refresh("signed in", true);
     void refreshTournaments("signed in");
-    void keepHistoryCurrent("signed in");
+    void keepHistoryCurrent("signed in").then(keepLastYear);
     return { session };
   } catch (err) {
     // Superseded by a newer attempt, or cancelled: the player already knows.

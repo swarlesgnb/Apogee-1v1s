@@ -8,7 +8,7 @@ import { AimService } from "../src/app/aimService.ts";
 import { buildReport, DAY, noteRun, type CoachRun, type CoachScenario } from "../src/core/aim/coach.ts";
 import { buildSession } from "../src/core/aim/plan.ts";
 import { readFlicks, type FlickInput, type Sample } from "../src/core/aim/flicks.ts";
-import { buildYear, tellYear } from "../src/core/aim/year.ts";
+import { buildYear, tellYear, type YearRun } from "../src/core/aim/year.ts";
 import type { Mechanics } from "../src/core/aim/mechanics.ts";
 import { isSkill, SKILLS, THEORY, type Skill } from "../src/core/aim/theory.ts";
 import { loadSeason } from "../src/core/season/season.ts";
@@ -44,7 +44,7 @@ export function aimView() {
   let seed = 20261;
   const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const wobble = () => rnd() + rnd() + rnd() - 1.5;
-  const runs: CoachRun[] = [];
+  const runs: (YearRun & CoachRun)[] = [];
   for (let d = 340; d >= 1; d--) {
     // A break in the summer, and keener towards the end, the way a year goes.
     if (rnd() < (d > 80 ? (d > 150 && d < 185 ? 1 : 0.5) : 0.3)) continue;
@@ -67,13 +67,15 @@ export function aimView() {
         pace: tracking ? null : pace, stall: tracking ? null : Math.max(0, 0.05 - day * 0.02), fade: tracking ? null : -0.05 + wobble() * 0.04,
         rough: tracking ? null : 0.5, ttk: skill.endsWith("Switching") ? 0.3 - day * 0.02 : null, cm: 32, fov: 103, pauses: 0,
       };
-      runs.push({ scenario: s.scenario, score: Math.round(s.rankMaxes[rank] * (1 + day * 0.045) * cold * mood), at: (t += 80_000), mech });
+      // What the recap adds up, in the amounts a minute of each kind comes to.
+      const switching = skill.endsWith("Switching"), shots = tracking || switching ? 5900 : 130, hits = Math.round(shots * (tracking ? 0.52 : switching ? 0.45 : 0.9));
+      runs.push({ secs: 60, shots, hits, kills: tracking ? 0 : switching ? Math.round(hits / 24) : hits, scenario: s.scenario, score: Math.round(s.rankMaxes[rank] * (1 + day * 0.045) * cold * mood), at: (t += 80_000), mech });
     }
   }
   const report = buildReport({ runs, scenarios, windowSize: season.windowSize ?? 4, reflections: [], now,
     sessions: [1040, 1010, 985].map((said, i) => ({ at: now - (i + 6) * DAY, skill: "Precise Tracking" as const, call: { said, got: 1000 } })) });
   const last = runs[runs.length - 1];
-  const last26 = buildYear(runs, 2026, now), story = tellYear(runs, 2026, scenarios, season.windowSize ?? 4, last26);
+  const last26 = buildYear(runs, 2026, now), story = tellYear(runs, 2026, last26);
   const words = new AimService({ statsDir: () => null, broadcast: () => {}, launch: async () => ({ ok: false }),
     store: { load: () => { throw new Error("the preview keeps nothing"); }, save: () => {} } });
   return {
