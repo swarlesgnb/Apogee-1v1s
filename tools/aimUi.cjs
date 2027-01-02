@@ -26,7 +26,13 @@ app.commandLine.appendSwitch("disable-renderer-backgrounding");
 const opened = [];
 electron.shell.openExternal = async (url) => { opened.push(decodeURIComponent(url)); };
 
-const player = spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["tsx", join(__dirname, "aimUiRuns.ts"), stats], { cwd: root, stdio: ["pipe", "pipe", "inherit"], shell: process.platform === "win32" });
+// Keep both paths as arguments. A Windows command shell splits a checkout or
+// temporary folder with spaces before the fixture writer can open it.
+const player = spawn(process.execPath, [require.resolve("tsx/cli"), join(__dirname, "aimUiRuns.ts"), stats], {
+  cwd: root, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+});
+player.on("error", (error) => { console.error(error); app.exit(1); });
+player.on("exit", (code) => { if (code) { console.error("Fixture writer exited", code); app.exit(1); } });
 const heard = [];
 let waiting = null;
 player.stdout.on("data", (d) => { for (const l of String(d).split("\n").filter(Boolean)) { if (waiting) { waiting(l); waiting = null; } else heard.push(l); } });
@@ -80,6 +86,19 @@ async function drive(win) {
 
   await run(`openScreen("home")`);
   await until(`!!document.querySelector('#coachToday [data-aim="start"]')`, "a planned session", 30000);
+  // The synthetic history can complete quests during the initial scan. Their
+  // dialogs own the keyboard until the player acknowledges them.
+  await wait(600);
+  for (let i = 0; i < 10 && await run(`!document.getElementById("celebrate").hidden`); i++) {
+    await click("#celebrateClose");
+  }
+  assert.ok(await run(`document.getElementById("celebrate").hidden`), "startup awards acknowledged");
+  await click("#railShortcuts");
+  assert.ok(await run(`document.getElementById('practiceShortcuts').open`));
+  await click("#practiceShortcuts button");
+  await click(".aim-plan summary");
+  assert.ok(await run(`document.querySelector(".aim-steplist li").checkVisibility()`));
+  await click(".aim-plan summary");
   assert.ok(await run(`document.querySelectorAll('#coachToday .aim-star').length === 6`));
   assert.equal(await run(`document.querySelectorAll('.nav > .tab:not([hidden]), .nav .nav-hub').length`), 5);
   await shot("1-today");
@@ -175,7 +194,17 @@ async function drive(win) {
     await playAndSee(b.scenario, b.phase === "focus" && guard % 2 ? 0.2 : 0.42);
     if (b.phase === "focus" && !sawFocus && (await liveBlock())?.id === b.id) { sawFocus = true; await shot("4-focus");
       const tops = await run(`[...document.querySelectorAll(".aim-path-bar i:not(.rest)")].map((x) => Math.round(x.getBoundingClientRect().top))`);
-      assert.equal(new Set(tops).size, 1, "every step of the session strip sits on one line: " + tops); }
+      assert.equal(new Set(tops).size, 1, "every step of the session strip sits on one line: " + tops);
+      // The buttons you need mid-session stay on screen in a small window, wherever it is scrolled.
+      const size = win.getContentSize(), least = win.getMinimumSize();
+      win.setMinimumSize(300, 300);
+      for (const [w, h] of [[940, 560], [640, 620]]) {
+        win.setContentSize(w, h); await wait(300);
+        const off = await run(`(()=>{const s=document.querySelector(".scroll");s.scrollTop=0;return [...document.querySelectorAll('.aim-live [data-aim="launch"],.aim-live [data-aim="skip"],.aim-live [data-aim="finish"],.aim-live .aim-actions button')].filter(b=>{const r=b.getBoundingClientRect();return r.top<0||r.bottom>innerHeight}).map(b=>b.textContent)})()`);
+        assert.deepEqual(off, [], "run controls on screen at " + w + "x" + h);
+        await shot("live-" + w);
+      }
+      win.setContentSize(...size); win.setMinimumSize(...least); await wait(300); }
   }
   assert.ok(sawFocus, "a focus step lasted more than one run");
   assert.equal((await view()).lastRun.scenario.startsWith("Apogee"), true);
@@ -239,6 +268,10 @@ async function drive(win) {
       await run(`openScreen("${s}")`); await wait(300);
       const over = await run(`(()=>{const e=document.querySelector(".scroll");return e.scrollWidth-e.clientWidth})()`);
       assert.ok(over <= 2, `${s} at ${w} spills ${over}px sideways`);
+      if (s === "home") {
+        assert.ok(await run(`document.querySelector('.aim-hero .aim-go').getBoundingClientRect().bottom <= innerHeight`), "session start is above the fold");
+        assert.ok(await run(`document.querySelector('.nav').scrollWidth <= document.querySelector('.nav').clientWidth + 1`), "rail fits");
+      }
       await shot(`w${w}-${s}`);
     }
   }

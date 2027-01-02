@@ -712,7 +712,7 @@ export function judge(match: GhostMatch, end: GhostEnd, at: number): GhostResult
       at,
       explanation:
         `Practice: you have a baseline on ${measured} of these ${GHOST_ROUNDS}, and a result needs ${MIN_MEASURED_ROUNDS}. ` +
-        `Nothing was scored, so nothing was lost. ${MIN_RUNS_FOR_BASELINE} runs on a scenario give you a baseline on it.`,
+        `No win or loss this time. Play a scenario ${MIN_RUNS_FOR_BASELINE} times and you’ve got a baseline on it.`,
     };
   }
 
@@ -725,19 +725,19 @@ export function judge(match: GhostMatch, end: GhostEnd, at: number): GhostResult
       rounds,
       at,
       explanation: end === "abandoned"
-        ? `Abandoned after ${played} of ${GHOST_ROUNDS}. A match left partway is a loss to ${who}.`
-        : `Time ran out after ${played} of ${GHOST_ROUNDS}. The clock is the ranked one: three minutes between runs.`,
+        ? `Abandoned after ${played} of ${GHOST_ROUNDS}. Quitting partway counts as a loss to ${who}.`
+        : `Time ran out after ${played} of ${GHOST_ROUNDS}. You get three minutes between runs, same as ranked.`,
     };
   }
 
   const verdict = settlement!.verdict;
   let explanation: string;
   if (verdict === "void") explanation = `No result: ${settlement!.voidReason ?? "a round did not count"}.`;
-  else if (verdict === "draw") explanation = `Dead level with ${who}.`;
+  else if (verdict === "draw") explanation = `Dead even with ${who}.`;
   else if (match.kind === "friend") {
     const over = measured === GHOST_ROUNDS ? "three rounds" : `the ${measured} rounds you have a baseline on`;
-    explanation = `${verdict === "win" ? "Beat" : "Lost to"} ${who} by ${pct(Math.abs(margin ?? 0))}, averaged over ${over}, each of you against your own baseline.`;
-  } else explanation = `${verdict === "win" ? "Beat" : "Lost to"} ${who} by ${pct(Math.abs(margin ?? 0))}, averaged over three rounds against your own baseline.`;
+    explanation = `${verdict === "win" ? "Beat" : "Lost to"} ${who} by ${pct(Math.abs(margin ?? 0))}, averaged over ${over}, each of you vs your own baseline.`;
+  } else explanation = `${verdict === "win" ? "Beat" : "Lost to"} ${who} by ${pct(Math.abs(margin ?? 0))}, averaged over three rounds vs your own baseline.`;
 
   return { verdict, end, margin, rounds, at, explanation };
 }

@@ -233,7 +233,7 @@ app.whenReady().then(async () => {
   await publish(state);
   assert.ok(state.rewards[`${d.id}:2:direct`]);
   dir = null; await publish(state);
-  assert.match(await evaluate<string>(`document.querySelector('.exp-folder-needed').textContent`), /saved progress is safe/);
+  assert.match(await evaluate<string>(`document.querySelector('.exp-folder-needed').textContent`), /progress is safe/);
   await click('.exp-folder-needed [data-exp-action="folder"]');
   await waitFor(`!document.querySelector('.exp-folder-needed')`);
   assert.ok(service.view(dir).state!.rewards[`${d.id}:2:direct`]);
@@ -275,7 +275,7 @@ app.whenReady().then(async () => {
   full.equipped={ship:'final:ship',frame:'final:frame',banner:'final:banner',title:'final:title'};
   full.selected = 'final';
   await publish(full);
-  assert.match(await evaluate<string>(`document.getElementById('expeditionHomeDetail').textContent`), /Rewards collected/);
+  assert.match(await evaluate<string>(`document.getElementById('expeditionHomeDetail').textContent`), /Got everything here/);
   await click('[data-page="collection"]');
   await click('[data-filter="all"]');
   assert.equal(await evaluate(`document.querySelectorAll('.exp-reward.owned').length`),122);

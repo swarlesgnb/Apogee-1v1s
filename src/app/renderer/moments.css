@@ -128,7 +128,8 @@
 @keyframes mo-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mo-land { from { opacity:0; transform:scale(7); } 60% { opacity:1; transform:scale(.8); } }
 @keyframes mo-slide { from { left:var(--from); } }
-@keyframes mo-won { 20% { border-color:var(--brand); background:var(--brand-well); } }
+/* A ring, not border-color: Chromium blends the border's color-mix into pure yellow on the way. */
+@keyframes mo-won { 20% { box-shadow:0 0 0 1px var(--brand); background:var(--brand-well); } }
 
 @media(max-width:1180px) { .aim-row.mo-row { grid-template-columns:minmax(0,1fr); } .mo-side { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); } }
 @media(max-width:860px) {

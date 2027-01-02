@@ -148,7 +148,7 @@ export function buildSession(b: Build): Session {
   });
   const rest = (): Block => ({
     id: `b${++n}`, phase: "rest", scenario: "", label: "Hands off the mouse", skill: null, band: 0, lens: "free", metric: "done",
-    cue: "Shake out your hand. Look at something far away.", target: null, usual: null, better: "up",
+    cue: "Shake your hand out and look at something far away for a bit.", target: null, usual: null, better: "up",
     passes: 0, maxRuns: 0, attempts: [], status: "todo", held: false, call: null, moved: null,
   });
 
@@ -176,7 +176,7 @@ export function buildSession(b: Build): Session {
       const s = pick(skill, bandFor(reportOf(skill).level))[0];
       return s ? [block("focus", s, "free", THEORY[skill].cues[0], 0, each)] : [];
     });
-    return { ...base, kind: "map", skill: null, fault: "new", why: "A few runs of each skill, so the coach has something to go on.", blocks };
+    return { ...base, kind: "map", skill: null, fault: "new", why: "A few runs of everything, so there’s something to go on.", blocks };
   }
 
   const skill = b.skill ?? b.report.focus ?? SKILLS[0];
@@ -188,7 +188,7 @@ export function buildSession(b: Build): Session {
   const warm = Math.min(b.report.readiness.state === "cold" ? b.report.curve.warm : Math.max(1, b.report.readiness.left), b.minutes <= 15 ? 3 : 6);
   const easy = pick(skill, Math.max(0, own.band - 1));
   for (let i = 0; i < warm && easy.length; i++) {
-    blocks.push(block("warmup", easy[i % Math.min(easy.length, 3)], "free", "Loose grip. Nothing counts yet.", 0, 1));
+    blocks.push(block("warmup", easy[i % Math.min(easy.length, 3)], "free", "Nice and loose. None of this counts yet.", 0, 1));
   }
 
   const left = total - warm - 1;
@@ -226,7 +226,7 @@ export function buildSession(b: Build): Session {
     if (pool[0]) blocks.push(block("mix", pool[0], "mix", THEORY[o.skill].cues[i % 3], 1, 1));
   }
   const last = used[0];
-  if (last) blocks.push(block("call", last, "call", "Say the number first.", 1, 1));
+  if (last) blocks.push(block("call", last, "call", "Type your number, then go.", 1, 1));
 
   return { ...base, kind: "full", skill, fault: own.fault, why: fault.means, blocks };
 }
@@ -237,7 +237,7 @@ export function buildWarmup(b: Omit<Build, "minutes">): Session {
   const runs = Math.max(2, Math.min(4, b.report.readiness.left));
   const warm = s.blocks.filter((x) => x.phase === "warmup");
   const blocks = Array.from({ length: runs }, (_, i) => ({ ...warm[i % warm.length], id: `b${i + 1}`, attempts: [] }));
-  return { ...s, kind: "warmup", minutes: Math.ceil((runs * SECONDS_PER_RUN) / 60), why: "A few easy runs so the first round is not your warm-up.", fault: null, blocks };
+  return { ...s, kind: "warmup", minutes: Math.ceil((runs * SECONDS_PER_RUN) / 60), why: "A few easy runs so round one isn’t your warm-up.", fault: null, blocks };
 }
 
 export const live = (s: Session | null): Block | null => (s && s.startedAt !== null && s.endedAt === null ? s.blocks[s.at] ?? null : null);

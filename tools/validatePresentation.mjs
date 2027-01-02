@@ -61,9 +61,9 @@ toast({ scenario: 'VT Pasu', score: 100 });
 assert.equal(pending[0].done, false, 'local detection never completes a submission');
 assert.equal(pending[0].uploading, true);
 assert.equal(pending[1].uploading, undefined, 'scenario identity is exact');
-assert.equal($('toastNote').textContent, 'Run detected locally');
+assert.equal($('toastNote').textContent, 'Got your run');
 toast({ scenario: 'VT Pasu', score: 110, localPersonalBest: {previous:100} });
-assert.equal($('toastNote').textContent, 'Local personal best · previous 100');
+assert.equal($('toastNote').textContent, 'New PB · was 100');
 
 const start = source.indexOf('  api.onMatchProgress((p) => {');
 const end = source.indexOf('\n  });', start);

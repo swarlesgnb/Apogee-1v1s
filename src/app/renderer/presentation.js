@@ -51,8 +51,18 @@
     if (indicator.hidden) return;
     const rect = active.getBoundingClientRect();
     const parent = nav.getBoundingClientRect();
+    indicator.style.left = `${rect.left - parent.left}px`;
+    indicator.style.width = `${rect.width}px`;
     indicator.style.height = `${rect.height}px`;
     indicator.style.transform = `translateY(${rect.top - parent.top + nav.scrollTop}px)`;
+  }
+  function showLocation() {
+    const active = nav.querySelector('.tab[aria-selected="true"]');
+    const group = active?.closest('.nav-group')?.querySelector('.nav-hub .tab-label');
+    const place = active?.querySelector('.tab-label')?.textContent || 'Apogee';
+    document.getElementById('screenContext').textContent = group?.textContent || place;
+    document.getElementById('screenSubcontext').textContent = group ? place :
+      active?.dataset.screen === 'home' ? new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) : '';
   }
   function scheduleMarker() {
     cancelAnimationFrame(frame);
@@ -63,6 +73,7 @@
     entrances.clear();
   }
   function enterScreen() {
+    showLocation();
     scheduleMarker();
     const screen = document.querySelector('.screen.active');
     if (!screen || screen === lastScreen) return;
@@ -70,13 +81,14 @@
     cancelEntrances();
     if (reduced.matches || document.hidden) return;
     // Animate the reading order, with only a small offset between visible blocks.
-    const blocks = [...screen.children].filter(el => {
+    const content = screen.querySelector('#coachToday, #theoryRoot, #mixtapeRoot') || screen;
+    const blocks = [...content.children].filter(el => {
       const rect = el.getBoundingClientRect();
       return rect.width && rect.height && rect.top < innerHeight && rect.bottom > 0;
     }).slice(0, 6);
     blocks.forEach((el, index) => {
       const animation = el.animate([
-        { opacity:0, transform:'translateY(8px)' },
+        { opacity:0.55, transform:'translateY(7px)' },
         { opacity:1, transform:'translateY(0)' },
       ], { duration, delay:index * 24, easing, fill:'backwards' });
       animation.id = 'apogee-entrance';
@@ -88,6 +100,8 @@
   new MutationObserver(scheduleMarker).observe(nav, { subtree:true, childList:true, attributes:true, attributeFilter:['hidden'] });
   new ResizeObserver(scheduleMarker).observe(nav);
   window.addEventListener('resize', scheduleMarker, { passive:true });
+  window.addEventListener('focus', showLocation);
+  document.getElementById('railShortcuts').addEventListener('click', () => document.getElementById('practiceShortcuts')?.showModal());
   reduced.addEventListener('change', () => { cancelEntrances(); resetTilt(); scheduleMarker(); });
   document.addEventListener('visibilitychange', () => { pausePresentation(); if (document.hidden) cancelEntrances(); else scheduleMarker(); });
   document.body.dataset.presentationReady = 'true';

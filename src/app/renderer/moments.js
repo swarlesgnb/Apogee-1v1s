@@ -59,17 +59,17 @@ window.ApogeeMoments = (() => {
     const week = view.report.days.slice(-7).filter(d => d.runs).length;
     return `<section class="aim-card mo-card"><div>${orbit(now, { behind })}</div><div class="mo-card-words">
       <h3>Your ${now.year} orbit</h3>
-      <p class="mo-lead">${started ? `${plural(started, 'day')} up so far.` : now.today <= 7 ? 'A new year, and nothing on it yet. Your first run puts the first star up.' : 'Nothing on it yet. Your next run puts the first star up.'}</p>
-      <p>Every day you play is a star. The further out it sits, the further above your own usual you aimed that day.</p>
-      ${now.apogee ? `<p><strong>Your apogee so far</strong><br>${e(far(now))}</p>` : last?.apogee ? `<p><strong>Last year’s apogee</strong><br>${e(far(last))}</p>` : ''}
-      <p>${week >= 4 ? `${week} of the last 7 days. Spreading it out like this is what helps it stick.` : week ? `${week} of the last 7 days. More short days beat one long one.` : 'Short and often beats one long day.'}</p>
+      <p class="mo-lead">${started ? `${plural(started, 'day')} on it so far.` : now.today <= 7 ? 'New year, nothing on it yet. Play a run and you get your first star.' : 'Nothing on it yet. Play a run and you get your first star.'}</p>
+      <p>Every day you play puts a star on it. The better you aimed that day, the further out it sits.</p>
+      ${now.apogee ? `<p><strong>Your apogee (best day) so far</strong><br>${e(far(now))}</p>` : last?.apogee ? `<p><strong>Last year’s apogee</strong><br>${e(far(last))}</p>` : ''}
+      <p>${week >= 4 ? `You’ve played ${week} of the last 7 days, nice.` : week ? `You’ve played ${week} of the last 7 days.` : 'No runs in the last 7 days. Where’ve you been?'}</p>
       ${behind ? `<div class="aim-legend mo-legend"><span><i class="mo-dot"></i>${now.year}</span><span><i class="mo-dot was"></i>${last.year}</span></div>` : ''}
       ${view.story ? `<button type="button" class="aim-quiet" data-mo="story">See your ${view.story.year}</button>` : ''}</div></section>`;
   }
 
   const banner = view => view.story?.fresh ? `<section class="mo-banner"><div class="mo-banner-orbit" aria-hidden="true">${orbit(view.orbit.last, { size:460 })}</div>
-    <div><h2>Your ${view.story.year} is ready.</h2><p>${plural(view.story.runs, 'run')} over ${plural(view.story.days, 'day')}, and the one day you aimed better than all the rest.</p>
-    <div class="aim-actions"><button type="button" class="aim-go" data-mo="story">Look back</button><button type="button" class="aim-quiet" data-mo="story-later">Not now</button></div></div></section>` : '';
+    <div><h2>Your ${view.story.year} in orbit</h2><p>${plural(view.story.runs, 'run')} · ${plural(view.story.days, 'day')} of practice</p>
+    <div class="aim-actions"><button type="button" class="aim-quiet" data-mo="story">Watch recap <span aria-hidden="true">→</span></button><button type="button" class="aim-quiet" data-mo="story-later" aria-label="Dismiss year recap" title="Dismiss year recap">×</button></div></div></section>` : '';
 
   /* ------------------------------------------------------------------- stage */
 
@@ -109,21 +109,21 @@ window.ApogeeMoments = (() => {
 
   function scenes(view) {
     const s = view.story, last = view.orbit.last, out = [];
-    out.push({ art:orbit(last, { size:560, play:true }), h:`Your ${s.year}.`, p:`${plural(s.runs, 'run')}. ${plural(s.days, 'day')}. Each one is a star on this orbit.` });
+    out.push({ art:orbit(last, { size:560, play:true }), h:`Your ${s.year}.`, p:`${plural(s.runs, 'run')} over ${plural(s.days, 'day')}. Every dot is a day you played.` });
     const busy = s.months.indexOf(Math.max(...s.months)), top = Math.max(...s.months);
     out.push({ art:`<div class="mo-months" role="img" aria-label="Runs each month">${s.months.map((n, i) => `<span class="${i === busy ? 'top' : ''}" data-tip="${MONTHS[i]}: ${plural(n, 'run')}"><b>${i === busy ? n.toLocaleString('en-US') : ''}</b><i style="--h:${n ? Math.max(0.015, n / top).toFixed(3) : 0};animation-delay:${i * 60}ms"></i><small>${MONTHS[i][0]}</small></span>`).join('')}</div>`,
-      h:s.streak >= 3 ? `${plural(s.streak, 'day')} in a row.` : `${MONTHS[busy]} was your month.`,
+      h:s.streak >= 3 ? `${plural(s.streak, 'day')} in a row.` : `${MONTHS[busy]} was the big one.`,
       p:[s.streak >= 3 ? `That was your longest streak, and ${MONTHS[busy]} was your busiest month.` : `You played ${plural(top, 'run')} in it.`, s.hours ? `${Math.round(s.hours.share * 100)}% of your runs started between ${clock(s.hours.from)} and ${clock((s.hours.from + 2) % 24)}.` : ''].filter(Boolean).join(' ') });
     out.push({ art:`<ol class="mo-most">${s.most.map((m, i) => `<li style="animation-delay:${i * 140}ms"><strong>${e(m.label)}</strong><span>${plural(m.runs, 'run')}</span><i style="width:${(m.runs / s.most[0].runs * 100).toFixed(1)}%"></i></li>`).join('')}</ol>`,
-      h:'The one you kept going back to.', p:`You played ${plural(s.scenarios, 'different scenario', 'different scenarios')}. ${s.most[0].label} got the most of you.` });
+      h:'You really like this one.', p:`You played ${plural(s.scenarios, 'different scenario', 'different scenarios')}, and ${s.most[0].label} more than anything else.` });
     if (s.climb) out.push({ art:`<div class="mo-climb"><div><span>Your first runs</span><b>${num(s.climb.from)}</b></div><div class="to"><span>Your last runs</span><b>${num(s.climb.to)}</b></div></div>`,
-      h:`Up ${pct(s.climb.gain, 0)}.`, p:`${s.climb.label} was your biggest climb. That’s your usual score, not a lucky best, and it took ${plural(s.climb.runs, 'run')}.` });
-    if (s.shape) out.push({ art:thenAndNow(s.shape), h:`${s.shape.grew} grew the most.`, p:`The dashed shape is you at the end of ${MONTHS[s.shape.since]}. The solid one is where you finished.` });
+      h:`Up ${pct(s.climb.gain, 0)}.`, p:`${s.climb.label} went up the most. That’s your normal score, not one lucky run, and it took ${plural(s.climb.runs, 'run')}.` });
+    if (s.shape) out.push({ art:thenAndNow(s.shape), h:`${s.shape.grew} came the furthest.`, p:`Dashed is you at the end of ${MONTHS[s.shape.since]}. Solid is where you ended up.` });
     if (s.apogee) out.push({ art:orbit({ ...last, days:last.days }, { size:560, label:'+' + pct(s.apogee.form) }), cls:'apogee', h:date(s.apogee.day, true) + '.',
-      p:`Your apogee: the farthest point of the orbit. Over ${plural(s.apogee.runs, 'run')} you aimed ${pct(s.apogee.form)} above your usual, mostly on ${s.apogee.label}.` });
+      p:`Your apogee, aka your best day. ${plural(s.apogee.runs, 'run')}, ${pct(s.apogee.form)} above your usual, mostly on ${s.apogee.label}.` });
     const focus = view.report.focus;
     out.push({ art:orbit(view.orbit.now, { size:560, behind:last }), end:true, h:`Now ${view.orbit.now.year}.`,
-      p:focus ? `The orbit starts again. The first thing worth your time is ${focus}.` : 'The orbit starts again.' });
+      p:focus ? `Clean slate. ${focus} needs the most work, so start there.` : 'Clean slate.' });
     return out;
   }
 
@@ -137,7 +137,7 @@ window.ApogeeMoments = (() => {
       const s = list[at];
       stage.innerHTML = `<div class="mo-story ${s.cls || ''}">${sky}<header><div class="mo-ticks" role="img" aria-label="${at + 1} of ${list.length}">${list.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div><button type="button" class="aim-quiet" data-mo="close">Close</button></header>
         <div class="mo-scene"><div class="mo-art">${s.art}</div><div class="mo-words"><h1>${e(s.h)}</h1><p>${e(s.p)}</p>
-        ${s.end ? `<div class="aim-actions"><button type="button" class="aim-go" data-mo="begin">${live ? 'Back to your session' : 'Start your first session'}</button>${native ? '<button type="button" class="aim-quiet" data-mo="copy">Copy as a picture</button><button type="button" class="aim-quiet" data-mo="save">Save it</button>' : ''}</div><p class="mo-status" role="status"></p>` : ''}</div></div>
+        ${s.end ? `<div class="aim-actions"><button type="button" class="aim-go" data-mo="begin">${live ? 'Back to your session' : 'Start a session'}</button>${native ? '<button type="button" class="aim-quiet" data-mo="copy">Copy picture</button><button type="button" class="aim-quiet" data-mo="save">Save it</button>' : ''}</div><p class="mo-status" role="status"></p>` : ''}</div></div>
         <footer>${at ? '<button type="button" class="aim-quiet" data-mo="back">Back</button>' : '<span></span>'}${s.end ? '' : '<button type="button" class="aim-go" data-mo="next" autofocus>Next</button>'}</footer></div>`;
       stage.querySelector('[data-mo="next"],[data-mo="begin"]')?.focus({ preventScroll:true });
     };
@@ -152,7 +152,7 @@ window.ApogeeMoments = (() => {
         const say = t => { const el = stage.querySelector('.mo-status'); if (el) el.textContent = t; };
         say('Drawing it…');
         const r = await share('year', 'landscape', what).catch(err => ({ error:String(err?.message || err) }));
-        say(r?.copied ? 'Copied. Paste it anywhere.' : r?.savedTo ? `Saved to ${r.savedTo}` : r?.cancelled ? '' : r?.error || 'That did not work.');
+        say(r?.copied ? 'Copied. Paste it anywhere.' : r?.savedTo ? `Saved to ${r.savedTo}` : r?.cancelled ? '' : r?.error || 'That didn’t work.');
       }
     };
     stage.onkeydown = event => { if (event.key === 'ArrowRight') go(1); else if (event.key === 'ArrowLeft') go(-1); };
@@ -165,17 +165,21 @@ window.ApogeeMoments = (() => {
 
   function flickCard(view) {
     const f = view.flicks;
-    return `<section class="aim-card mo-flick-card"><h3>Watch your own flicks</h3><p>KovaaK’s can say whether you hit. It can’t say how you got there. Thirty targets, about half a minute, and you’ll see the path of every flick.</p>
+    return `<section class="aim-card mo-flick-card"><svg class="flick-trace" viewBox="0 0 160 86" fill="none" aria-hidden="true">
+        <g stroke="currentColor"><circle cx="124" cy="34" r="28" opacity=".25"/><circle cx="124" cy="34" r="18" opacity=".55"/><circle cx="124" cy="34" r="8"/>
+        <path d="M4 76C46 76 55 8 124 34" stroke-width="2"/><path d="M4 76C56 67 70 13 124 34M4 76C56 67 66 35 124 34M4 76C32 72 74 -4 124 34" opacity=".5"/></g>
+        <circle cx="124" cy="34" r="4" fill="currentColor"/><circle cx="4" cy="76" r="4" fill="currentColor"/></svg>
+        <h3>Flick test</h3><p>Click 30 targets and see if you’re flicking past them or stopping short. Takes about 30 seconds.</p>
       ${f ? `<p class="mo-lastflick"><strong>${e(f.title)}</strong><br>${new Date(f.at).toLocaleDateString('en-US', { month:'short', day:'numeric' })}: ${Math.round(f.over * 100)}% went past, ${Math.round(f.total)} ms each</p>` : ''}
-      <button type="button" class="aim-quiet" data-mo="flicks">${f ? 'Take it again' : 'Take the flick test'}</button></section>`;
+      <button type="button" class="aim-quiet" data-mo="flicks">${f ? 'Go again' : 'Start flick test'}</button></section>`;
   }
 
-  function flicks(view, { act, sample }) {
+  function flicks(view, { act, showPlan, sample }) {
     let run = null;
     open('Flick test', () => { run = null; });
     const intro = () => {
       run = null;
-      stage.innerHTML = `<div class="mo-flicks"><header><span></span><button type="button" class="aim-quiet" data-mo="close">Close</button></header><div class="mo-field intro"><div class="mo-intro"><h1>Hold your mouse the way you play.</h1><p>Click each target as soon as you’re on it. Go as fast as you can without missing. Press the target to begin.</p></div><button type="button" class="mo-target first" aria-label="Begin"></button></div></div>`;
+      stage.innerHTML = `<div class="mo-flicks"><header><span></span><button type="button" class="aim-quiet" data-mo="close">Close</button></header><div class="mo-field intro"><div class="mo-intro"><h1>Grab your mouse like you would in game.</h1><p>Click each target as soon as you’re on it, as fast as you can without missing. Click the target to start.</p></div><button type="button" class="mo-target first" aria-label="Begin"></button></div></div>`;
     };
     const field = () => stage.querySelector('.mo-field');
     function next() {
@@ -195,10 +199,10 @@ window.ApogeeMoments = (() => {
     const local = ev => { const b = field().getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
     async function finish() {
       const sent = run.done; run = null;
-      stage.querySelector('.mo-flicks').innerHTML = '<p class="mo-reading">Reading your flicks…</p>';
+      stage.querySelector('.mo-flicks').innerHTML = '<p class="mo-reading">Looking at your flicks…</p>';
       const r = sample ? { flicks:sample } : await act({ type:'flicks', flicks:sent });
       if (!stage.open) return;
-      if (!r?.flicks) { intro(); stage.querySelector('.mo-intro p').textContent = r?.error || 'That could not be read. Try again.'; return; }
+      if (!r?.flicks) { intro(); stage.querySelector('.mo-intro p').textContent = r?.error || 'Couldn’t read that one. Try again.'; return; }
       playSound('celebrate');
       result(r.flicks);
     }
@@ -206,7 +210,7 @@ window.ApogeeMoments = (() => {
       // Every flick laid over the others: started on the left, target on the right.
       const w = 900, h = 330, X = v => 50 + v * 620, Y = v => h / 2 + v * 620;
       const lines = r.flicks.map((f, i) => `<polyline class="${f.landing > 1 ? 'past' : ''}" pathLength="1" style="animation-delay:${i * 35}ms" points="${f.line.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')}"/>`).join('');
-      const side = r.left !== null && r.right !== null && Math.abs(r.left - r.right) > 0.8 ? ` You go further ${r.right > r.left ? 'to the right' : 'to the left'} than the other way.` : '';
+      const side = r.left !== null && r.right !== null && Math.abs(r.left - r.right) > 0.8 ? ` You also go further ${r.right > r.left ? 'flicking right than left' : 'flicking left than right'}.` : '';
       const busy = view.session && view.session.startedAt !== null;
       stage.innerHTML = `<div class="mo-flicks done"><header><span>${sample ? 'An example result' : plural(r.n, 'flick')}</span><button type="button" class="aim-quiet" data-mo="close">Close</button></header>
         <svg class="mo-paths" viewBox="0 0 ${w} ${h}" role="img" aria-label="Your flicks laid over each other: ${Math.round(r.over * 100)}% went past the target"><circle class="mo-goal" cx="${X(1)}" cy="${Y(0)}" r="32"/>${lines}<circle class="mo-from" cx="${X(0)}" cy="${Y(0)}" r="5"/></svg>
@@ -214,7 +218,7 @@ window.ApogeeMoments = (() => {
         <div class="mo-verdict"><div><h1>${e(r.title)}.</h1><p>${e(r.says)}${e(side)}</p><p class="aim-cue">${e(r.cue)}</p></div>
         <dl><div><dt>Went past</dt><dd>${Math.round(r.over * 100)}%</dd></div><div><dt>Small fixes, usually</dt><dd>${Math.round(r.fixes)}</dd></div><div><dt>Hit first time</dt><dd>${Math.round(r.clean * 100)}%</dd></div><div><dt>Each flick</dt><dd>${Math.round(r.total)} ms</dd></div></dl></div>
         <div class="aim-actions">${!busy && !sample && r.fault !== 'balanced' ? '<button type="button" class="aim-go" data-mo="use">Build a session around this</button>' : ''}<button type="button" class="${busy || sample || r.fault === 'balanced' ? 'aim-go' : 'aim-quiet'}" data-mo="again">Go again</button></div>
-        <p class="mo-small">This is your desktop pointer, not your in-game sensitivity. Trust the shape of it more than the numbers.</p></div>`;
+        <p class="mo-small">This uses your desktop pointer, not your in-game sens, so go by the pattern more than the exact numbers.</p></div>`;
     }
     stage.onkeydown = null;
     stage.onpointermove = event => {
@@ -249,7 +253,7 @@ window.ApogeeMoments = (() => {
       const what = event.target.closest('[data-mo]')?.dataset.mo;
       if (what === 'close') stage.close();
       else if (what === 'again') intro();
-      else if (what === 'use') void act({ type:'flicks-use' }).then(() => { stage.close(); openScreen('home'); });
+      else if (what === 'use') void act({ type:'flicks-use' }).then(() => { stage.close(); showPlan(); });
     };
     intro();
   }

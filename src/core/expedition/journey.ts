@@ -2,10 +2,10 @@ import { canStartTrial, preparationReady, savedCheckpoints, trialSteps } from ".
 import type { ExpeditionDefinition, ExpeditionState, JourneyView } from "./types.ts";
 
 export const journeys = [
-  { title: "Explore at your pace", description: "Clear one target at a time. Every checkpoint you secure stays yours.", rules: "Miss a target? Retry it. Secured checkpoints survive stopping, switching destinations, and restarting the app." },
-  { title: "Earn your trial", description: "One short warm-up opens a three-round trial.", rules: "Any one warm-up (Score attack, Steady set or Mixed circuit) opens the trial. Meet all three targets in order; a miss ends the attempt, and the warm-up stays done." },
-  { title: "Prepare or go unassisted", description: "Enter the trial now, or finish a warm-up to give every attempt here one retry.", rules: "One warm-up here gives every attempt one retry. A second miss ends the attempt. An unassisted clear earns its own trophy." },
-  { title: "Prove your mastery", description: "Every trial is open from the start. Conquer each destination on your own terms.", rules: "Meet every target in order without a miss. Completed destinations stay cleared. Nothing needs unlocking first." },
+  { title: "Checkpoints save", description: "Clear the targets one at a time. Whatever you clear stays cleared.", rules: "Miss a target? Just go again. Your checkpoints stay if you stop, switch planets or restart the app." },
+  { title: "Warm-up first", description: "One short warm-up opens a three-round trial.", rules: "Any one warm-up (Score attack, Steady set or Mixed circuit) opens the trial. Hit all three targets in order. A miss ends the attempt, but the warm-up stays done." },
+  { title: "One retry if you want it", description: "Go straight into the trial, or do a warm-up first and every attempt here gets one retry.", rules: "One warm-up here gives every attempt one retry. A second miss ends the attempt. Clear it without the retry and there’s a separate trophy." },
+  { title: "No retries", description: "Every trial’s open from the start. Go in any order.", rules: "Hit every target in order with no misses. Planets you clear stay cleared." },
 ];
 
 export function journeyView(state: ExpeditionState | null, def: ExpeditionDefinition, band = state?.band ?? 0, id = state?.selected ?? def.destinations[0].id): JourneyView {

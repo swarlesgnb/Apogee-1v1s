@@ -104,26 +104,26 @@
       </button>`;
     }).join('');
     const last = screen.last;
-    return `${header('Ghost Mode · local', 'Race your past self.', 'Three scenarios from your own KovaaK’s library, the ranked format, against how you played before. Nobody else needed. Nothing is rated: a win moves a quest and your streak.')}
-      ${!screen.hasFolder ? `<div class="gh-empty">Choose your KovaaK’s stats folder first. The ghost is built from the runs in it.</div>` : ''}
-      <div class="gh-cards" role="group" aria-label="Which past self">${cards}</div>
+    return `${header('Ghost Mode · local', 'Race your past self.', 'Three scenarios you’ve played before, ranked rules, against how you used to do on them. It’s unrated, but wins count for quests and your streak.')}
+      ${!screen.hasFolder ? `<div class="gh-empty">Pick your KovaaK’s stats folder first. The ghost is made out of the runs in there.</div>` : ''}
+      <div class="gh-cards" role="group" aria-label="Which ghost">${cards}</div>
       <div class="gh-actions">
         <button type="button" class="gh-primary" data-gh="draw" ${none || !selected || busy ? 'disabled' : ''}>Race ${e(kinds.find((k) => k.kind === selected)?.name || 'your ghost')} <span aria-hidden="true">→</span></button>
-        <span class="gh-note">You pick the ghost. The three scenarios are drawn for you, the same three all day.</span>
+        <span class="gh-note">You pick the ghost, the game picks the three scenarios. Same three all day.</span>
       </div>
       ${last ? `<div class="gh-lastline">Last race: <b class="${e(tone(last.margin))}">${e(verdictWord(last))}</b> ${Number.isFinite(last.margin) ? pct(last.margin) : ''} · record ${screen.record.wins}–${screen.record.losses}</div>` : ''}
       <form class="gh-link" data-gh-link>
         <label for="ghostLinkCode">Race a friend's ghost</label>
-        <p>Paste their ghost code. Each side races against its own baseline; nothing is rated.</p>
+        <p>Paste their ghost code. You both race your own baseline, and it’s unrated.</p>
         <div><input id="ghostLinkCode" name="code" maxlength="64" autocomplete="off" spellcheck="false" placeholder="ABCD2345" value="${e(linkCode)}" ${screen.links?.enabled && !busy ? '' : 'disabled'} aria-describedby="ghostLinkHelp">
         <button type="submit" ${screen.links?.enabled && !screen.links?.busy && !busy ? '' : 'disabled'}>${screen.links?.busy ? 'Looking up…' : 'Find ghost'}</button></div>
-        <small id="ghostLinkHelp">${e(screen.links?.reason || 'Two measured rounds are needed for a result. Otherwise, the race is practice.')}</small>
+        <small id="ghostLinkHelp">${e(screen.links?.reason || 'You need two rounds with a baseline for a real result. Otherwise it’s just practice.')}</small>
       </form>`;
   }
 
   function verdictWord(r) {
     if (r.verdict === 'void') return 'No result';
-    if (r.verdict === 'draw') return 'Dead level';
+    if (r.verdict === 'draw') return 'Dead even';
     if (r.end === 'abandoned') return 'Abandoned';
     if (r.end === 'expired') return 'Out of time';
     return r.verdict === 'win' ? 'Won' : 'Lost';
@@ -135,7 +135,7 @@
     const key = `${a.id}:${i}`;
     const fresh = landed && !revealed.has(key);
     const gap = r.gap;
-    const verdict = r.measured === false ? 'Practice round · no baseline yet' : r.abandoned ? 'Left early · does not count' : landed ? `${pct(gap)} vs ${e(a.kindName)}` : isNext ? 'Listening for your run' : a.started ? 'Waiting' : 'Not started';
+    const verdict = r.measured === false ? 'Practice round · no baseline yet' : r.abandoned ? 'Left early · doesn’t count' : landed ? `${pct(gap)} vs ${e(a.kindName)}` : isNext ? 'Listening for your run' : a.started ? 'Waiting' : 'Not started';
     return `<li class="gh-lane ${landed ? 'landed' : ''} ${isNext ? 'listening' : ''} ${fresh ? 'fresh' : ''} ${landed ? tone(gap) : ''}" data-lane="${i}" style="--ghost:${(r.ghostBar * 100).toFixed(2)}%;--live:${((r.liveBar ?? 0) * 100).toFixed(2)}%">
       <div class="gh-lane-head">
         <span class="gh-round">${i + 1}</span>
@@ -147,7 +147,7 @@
         <div class="gh-bar live"><i></i><span>${landed ? num(r.live) : ''}</span></div>
         <div class="gh-baseline" title="Your baseline: the middle of every bar"></div>
       </div>
-      <div class="gh-lane-foot"><span>${a.kind === 'friend' ? `friend's baseline ${num(r.ghostBaseline)}` : `ghost: ${e(day(r.sessionDay))}, ${r.sessionRuns === 1 ? 'one run' : `median of ${r.sessionRuns}`}${a.kind === 'last_week_best' ? ' · best' : ''}`}</span><span>${r.measured === false ? 'No baseline · bars for illustration only' : `your baseline ${num(r.baseline)} · best ${num(r.pb)}`}</span></div>
+      <div class="gh-lane-foot"><span>${a.kind === 'friend' ? `friend's baseline ${num(r.ghostBaseline)}` : `ghost: ${e(day(r.sessionDay))}, ${r.sessionRuns === 1 ? 'one run' : `median of ${r.sessionRuns}`}${a.kind === 'last_week_best' ? ' · best' : ''}`}</span><span>${r.measured === false ? 'No baseline, the bars are just for show' : `your baseline ${num(r.baseline)} · best ${num(r.pb)}`}</span></div>
       ${fresh && !reduced.matches ? '<div class="gh-count" aria-hidden="true"><b>3</b><b>2</b><b>1</b></div>' : ''}
     </li>`;
   }
@@ -156,21 +156,21 @@
     const a = screen.active;
     const started = a.started;
     const lede = a.kind === 'friend'
-      ? `${e(a.link?.sender || 'Your friend')} supplied these three runs. Each side is measured against its own baseline. ${a.link?.practice ? 'This is practice: fewer than two rounds have your baseline, so there is no win or loss.' : 'Your baselines are frozen at midnight. First run on each scenario counts.'}`
+      ? `${e(a.link?.sender || 'Your friend')} supplied these three runs. Each side is measured against its own baseline. ${a.link?.practice ? 'This one’s practice, since fewer than two rounds have a baseline for you. No win or loss.' : 'Your baselines lock at midnight. First run on each scenario counts.'}`
       : started
-      ? 'First run on each scenario counts, in any order. The clock is the ranked one.'
-      : `Frozen at midnight: each ghost, and the baseline both sides are measured against. Start opens scenario 1 in KovaaK’s and starts the clock: 8 minutes for the first run, then 3 between runs.`;
+      ? 'First run on each scenario counts, any order. Same clock as ranked.'
+      : `Ghosts and baselines lock at midnight. Hit start and it opens scenario 1 in KovaaK’s and the clock goes: 8 minutes for your first run, then 3 between runs.`;
     // While a lane is revealing, the margin still reads what it did before that run: the
     // number moving first would give away what the 3-2-1 is about to show.
     const hold = marginHold && marginHold.id === a.id ? marginHold : null;
     const running = hold ? hold.margin : a.runningMargin;
     const landedShown = hold ? hold.landed : a.landed;
-    return `${header(`Ghost Mode · ${a.kindName}`, started ? `You vs. <span class="gh-them">${e(a.kindName)}</span>` : 'The ghost is waiting.', lede)}
+    return `${header(`Ghost Mode · ${a.kindName}`, started ? `You vs. <span class="gh-them">${e(a.kindName)}</span>` : 'Your ghost’s ready.', lede)}
       <div class="gh-board ${started ? 'started' : ''}">
         <div class="gh-scorebar">
           <div class="gh-running"><small>Running margin</small><strong class="${tone(running)}">${running === null ? '±0.0%' : pct(running)}</strong><span>${landedShown} of 3 landed</span></div>
           <div class="gh-legend" aria-hidden="true"><span><i class="you"></i>you</span><span><i class="ghost"></i>ghost</span><span><i class="base"></i>baseline</span></div>
-          ${started && !a.result ? `<div class="gh-clock"><small>Next run must start within</small><strong data-gh-clock>–</strong></div>` : ''}
+          ${started && !a.result ? `<div class="gh-clock"><small>Start your next run within</small><strong data-gh-clock>–</strong></div>` : ''}
         </div>
         <ol class="gh-lanes">${a.rounds.map((r, i) => lane(r, i, a)).join('')}</ol>
       </div>
@@ -179,7 +179,7 @@
         ${a.result ? '' : started
           ? `<button type="button" class="gh-primary" data-gh="launch" ${busy || !a.next ? 'disabled' : ''}>Open ${e(a.next || 'next')} <span aria-hidden="true">↗</span></button>
              ${confirmAbandon
-               ? `<span class="gh-confirm">${a.link?.practice ? 'Leave this practice race? No result will count.' : 'Abandoning is a loss.'} <button type="button" class="gh-danger" data-gh="abandon">Abandon</button><button type="button" data-gh="keep">Keep racing</button></span>`
+               ? `<span class="gh-confirm">${a.link?.practice ? 'Leave this practice race? No result will count.' : 'Quitting counts as a loss.'} <button type="button" class="gh-danger" data-gh="abandon">Abandon</button><button type="button" data-gh="keep">Keep racing</button></span>`
                : `<button type="button" class="gh-quiet" data-gh="ask-abandon">Abandon</button>`}`
           : `<button type="button" class="gh-primary" data-gh="start" ${busy ? 'disabled' : ''}>Start · open ${e(a.rounds[0].scenario)} <span aria-hidden="true">↗</span></button>
              <button type="button" class="gh-quiet" data-gh="dismiss">Choose another ghost</button>`}
@@ -193,7 +193,7 @@
     const headline = r.verdict === 'void' ? 'No result'
       : r.end === 'abandoned' ? `Abandoned`
       : r.end === 'expired' ? 'Out of time'
-      : r.verdict === 'draw' ? `Dead level with ${kind}`
+      : r.verdict === 'draw' ? `Dead even with ${kind}`
       : r.verdict === 'win' ? `Beat ${kind}` : `Lost to ${kind}`;
     const best = a.best;
     const share = screen.share || {};
@@ -228,7 +228,7 @@
         <div class="gh-stat"><strong>${streak}</strong><span>day ghost streak${a.kind === 'friend' ? ' · past-self races only' : r.verdict === 'win' ? ' · today counts' : ''}</span></div>
         <div class="gh-stat"><strong>${screen.record.wins}–${screen.record.losses}</strong><span>ghost record</span></div>
         ${best ? `<div class="gh-stat small"><strong>${best.newBest ? 'New best' : best.pbGap === 0 ? 'Equals your best' : `${Math.abs(best.pbGap * 100).toFixed(1)}% off`}</strong><span>your best on ${e(best.scenario)}</span></div>` : ''}
-        <div class="gh-stat small"><strong>No rating change</strong><span>ghost matches never touch the ladder</span></div>
+        <div class="gh-stat small"><strong>No rating change</strong><span>ghost races don’t touch the ladder</span></div>
       </div>
       ${card ? `<div class="gh-card-share"><small>Share code</small><strong>${e(card.code)}</strong><span>Runs checked by the server: ${e(card.liveTier)}. Ghost rebuilt from your uploaded history. The ghost and the three were picked on your PC.</span></div>` : ''}
       <div class="gh-actions">
@@ -242,7 +242,7 @@
 
   function render() {
     if (!screen) {
-      root.innerHTML = `${'<header class="gh-head"><div><div class="gh-kicker">'}${GHOST_MARK}<span>Ghost Mode</span></div><h1>Race your past self.</h1><p>Ghost Mode runs in the desktop app, against your own KovaaK’s history.</p></div></header>`;
+      root.innerHTML = `${'<header class="gh-head"><div><div class="gh-kicker">'}${GHOST_MARK}<span>Ghost Mode</span></div><h1>Race your past self.</h1><p>Ghost Mode only works in the desktop app, since it needs your KovaaK’s history.</p></div></header>`;
       return;
     }
     const a = screen.active;
@@ -352,7 +352,7 @@
       callout.className = 'gh-callout';
       panel.insertBefore(callout, panel.children[1] || null);
     }
-    callout.innerHTML = `${GHOST_MARK}<div><strong>Nobody in the pool yet.</strong><span>Race last week’s you while it fills: three scenarios from your own library, the same format, nothing rated.</span></div><button type="button">Race your ghost <span aria-hidden="true">→</span></button>`;
+    callout.innerHTML = `${GHOST_MARK}<div><strong>Nobody in queue yet.</strong><span>Race last week’s you while you wait. Three of your own scenarios, same rules, unrated.</span></div><button type="button">Race your ghost <span aria-hidden="true">→</span></button>`;
     callout.querySelector('button').addEventListener('click', () => document.querySelector('.tab[data-screen="ghost"]')?.click());
   });
 

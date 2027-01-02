@@ -162,11 +162,11 @@ function spearman(x: number[], y: number[]): number {
 
 const LEVER_TEXT: Record<Lever["key"], [string, string]> = {
   // [when more of it goes with a better score, when less of it does]
-  acc: ["Your best runs are your more accurate ones.", "Your best runs are the ones where you let a few misses go."],
+  acc: ["Your best runs are your more accurate ones.", "Your best runs are the ones where you don’t sweat a few misses."],
   stall: ["Your best runs have a few longer pauses in them.", "Your best runs are the ones with the fewest pauses between targets."],
   fade: ["Your best runs are the ones where you hold your pace to the end.", "Your best runs start fast, even though they slow down."],
-  rough: ["Your best runs are less even than your usual ones.", "Your best runs have the steadiest rhythm."],
-  ttk: ["Your best runs take a little longer on each target.", "Your best runs are the ones where kills finish fastest."],
+  rough: ["Your best runs are a bit messier than your usual ones.", "Your best runs have the steadiest rhythm."],
+  ttk: ["Your best runs take a little longer on each target.", "Your best runs are the ones where you kill things fastest."],
 };
 
 /** Which habit travels with the score, pooled over scenarios but only ever compared within one. */
@@ -474,7 +474,7 @@ export function noteRun(run: CoachRun, before: CoachRun[], scenario: CoachScenar
   const base = { scenario: run.scenario, label: scenario?.label ?? run.scenario, skill: scenario?.category ?? null, score: run.score, at: run.at };
   const past = before.filter((r) => r.scenario === run.scenario && r.at < run.at);
   if (past.length < 3) {
-    return { ...base, vsUsual: null, best: false, facts: [], line: past.length ? "Still learning what normal looks like for you here." : "Your first run here." };
+    return { ...base, vsUsual: null, best: false, facts: [], line: past.length ? "Not enough runs here to know what’s normal for you yet." : "First run on this one." };
   }
   const usual = past.slice(-12);
   const mid = median(usual.map((r) => r.score));
@@ -502,17 +502,17 @@ export function noteRun(run: CoachRun, before: CoachRun[], scenario: CoachScenar
   const SAY: Record<string, [string, string]> = {
     acc: kind === "tracking" ? ["You stayed on the target more than usual.", "You were off the target more than usual."] : ["You missed less than usual.", "You missed more than usual."],
     pace: ["You were faster than usual.", "You were slower than usual."],
-    stall: ["You moved straight from target to target.", "You paused between targets more than usual."],
-    fade: ["You kept your pace to the end.", "You slowed down towards the end."],
+    stall: ["You went straight from target to target.", "You paused between targets more than usual."],
+    fade: ["You kept your pace to the end.", "You slowed down near the end."],
     ttk: ["You finished kills quickly.", "You took longer to finish kills."],
   };
   let line: string;
-  if (acc && pace && acc.good !== pace.good) line = pace.good ? "Faster than usual, and you paid for it in misses." : "Cleaner than usual, but slower.";
+  if (acc && pace && acc.good !== pace.good) line = pace.good ? "Faster than usual, but you paid for it in misses." : "Cleaner than usual, but slower.";
   else {
     // Prefer the habit that points the same way as the score: that is the one that explains it.
     const way = (vsUsual ?? 0) >= 0;
     const pick = [...shift].filter((s) => s.size >= 1).sort((a, b) => Number(b.good === way) - Number(a.good === way) || b.size - a.size)[0];
-    line = pick ? SAY[pick.key][pick.good ? 0 : 1] : "A normal run for you.";
+    line = pick ? SAY[pick.key][pick.good ? 0 : 1] : "Pretty normal run for you.";
   }
   if (best) line = `New best. ${line}`;
   return { ...base, vsUsual, best, facts, line };

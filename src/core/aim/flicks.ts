@@ -119,21 +119,21 @@ export function readFlicks(input: FlickInput[]): FlickReading | null {
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   let fault: FaultKey, title: string, says: string, cue: string;
   if (clean < 0.8) {
-    fault = "rushing"; title = "You click before you arrive";
-    says = `${pct(1 - clean)} of targets took more than one click. Your hand was still moving when you fired.`; cue = "Arrive, then click. In that order.";
+    fault = "rushing"; title = "You click before you get there";
+    says = `${pct(1 - clean)} of targets took more than one click. Your hand was still moving when you fired.`; cue = "Get there first, then click.";
   } else if (over >= 0.35 && over > short) {
     fault = "overflick"; title = "You flick past the target";
-    says = `${pct(over)} of your flicks went past it, so you had to stop, turn around and come back.`; cue = "Land just short, then ease on.";
+    says = `${pct(over)} of your flicks went past it, so you had to stop and come back.`; cue = "Land just short, then ease on.";
   } else if (fixes >= 3) {
-    fault = "shaky"; title = "You need too many little fixes";
-    says = `You usually made ${Math.round(fixes)} small corrections after the first movement. One is plenty.`; cue = "One big move, one small fix, click.";
+    fault = "shaky"; title = "Too many little fixes";
+    says = `You usually made ${Math.round(fixes)} small fixes after the first move. Try to get it down to one.`; cue = "One big move, one small fix, click.";
   } else if (settle > 260 && settle > move) {
     fault = "doubt"; title = "You wait to be sure";
-    says = `You got there in ${Math.round(move)} ms, then took another ${Math.round(settle)} ms to click.`; cue = "First good moment, click.";
+    says = `You got there in ${Math.round(move)} ms, then took another ${Math.round(settle)} ms to click.`; cue = "If it looks right, click.";
   } else {
     fault = "balanced"; title = "One move, one fix, click";
-    says = short > over ? "You land just short and ease on. That’s the shape good flicks have." : "Most of your flicks land on the target the first time.";
-    cue = "Keep that shape and go a little faster.";
+    says = short > over ? "You land just short and ease on, which is exactly what you want." : "Most of your flicks land on the target the first time.";
+    cue = "Do the same thing a little faster.";
   }
   return { n, over, short, on, landing: mid((f) => f.landing), fixes, react, move, settle, total: react + move + settle, clean, left: side(false), right: side(true), fault, title, says, cue, flicks };
 }

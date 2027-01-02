@@ -217,7 +217,7 @@ assert.deepEqual(fit[0], { played: 4, met: 4, total: 18 }); assert.deepEqual(fit
 assert.equal(recommendBand(def, fit).band, 0, 'a band met at half or better, with too few plays to step up, is suggested itself');
 fit = bandFit(def, scenarioIntel(def, beating(nov, 10, 1.05)));
 const step = recommendBand(def, fit);
-assert.equal(step.band, 1, 'a band met almost everywhere points one higher'); assert.match(step.reason, /10 of 10/);
+assert.equal(step.band, 1, 'a band met almost everywhere points one higher'); assert.match(step.reason, /10 of the 10/);
 fit = bandFit(def, scenarioIntel(def, [...beating(nov, 10, 1.05), ...beating(inter, 4, 1.05)]));
 assert.equal(recommendBand(def, fit).band, 1, 'the highest band that is a real test wins');
 console.log('PASS: scenario intel dedupes and ignores unrelated runs; band fit counts played and met targets; suggestion rule');

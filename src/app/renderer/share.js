@@ -50,13 +50,13 @@
     state.el.innerHTML = `
       <div class="share-frame ${portrait ? 'portrait' : 'landscape'}">
         ${shot?.png ? `<img alt="Share card preview" src="${e(shot.png)}">`
-          : `<div class="share-empty">${shot?.error ? e(shot.error) : 'Drawing the card…'}</div>`}
+          : `<div class="share-empty">${shot?.error ? e(shot.error) : 'Drawing it…'}</div>`}
       </div>
       <div class="share-side">
         <div class="share-kicker">Share card</div>
         <p class="share-lede">${state.source === 'ghost'
-          ? 'This race as one image: both sides of every round, raw scores and baselines, against your past self.'
-          : 'This result as one image: every round with its raw score, baseline and delta, and what decides a round.'}</p>
+          ? 'The whole race in one picture: every round, both scores, and the baselines.'
+          : 'The whole match in one picture: every round with your score, your baseline and the difference.'}</p>
         <div class="share-seg" role="group" aria-label="Card shape">
           <button type="button" data-share-do="landscape" aria-pressed="${!portrait}">Landscape <small>1200×675</small></button>
           <button type="button" data-share-do="portrait" aria-pressed="${portrait}">Story <small>1080×1920</small></button>
@@ -76,7 +76,7 @@
     const r = await bridge.shareCard(state.source, layout, 'preview').catch((err) => ({ ok: false, error: String(err?.message || err) }));
     // A newer result owns the panel now; this picture is of the one before it.
     if (state.key !== key) return;
-    state.previews[layout] = r?.ok ? { png: r.png, fileName: r.fileName } : { error: r?.error || 'The card could not be drawn.' };
+    state.previews[layout] = r?.ok ? { png: r.png, fileName: r.fileName } : { error: r?.error || 'Couldn’t draw the card.' };
     if (state.layout === layout) draw(state);
   }
 
@@ -87,10 +87,10 @@
     draw(state);
     const r = await bridge.shareCard(state.source, state.layout, action).catch((err) => ({ ok: false, error: String(err?.message || err) }));
     state.busy = false;
-    if (r?.ok && r.copied) { state.status = 'Copied. Paste it anywhere.'; state.tone = 'ok'; }
+    if (r?.ok && r.copied) { state.status = 'Copied, go post it.'; state.tone = 'ok'; }
     else if (r?.ok && r.savedTo) { state.status = `Saved to ${r.savedTo}`; state.tone = 'ok'; }
     else if (r?.cancelled) { state.status = ''; }
-    else { state.status = r?.error || 'That did not work.'; state.tone = 'bad'; }
+    else { state.status = r?.error || 'That didn’t work.'; state.tone = 'bad'; }
     draw(state);
   }
 

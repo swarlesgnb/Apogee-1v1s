@@ -15,6 +15,7 @@ import { scanStatsFolder } from "../src/core/history/history.ts";
 import { loadSeason } from "../src/core/season/season.ts";
 import { practicePlaylists, practiceRows } from "../src/core/season/practice.ts";
 import { aimView } from "./aimSample.ts";
+import { drawDaily } from "../src/core/social/daily.ts";
 import { sampleTournamentView } from "../src/core/tournament/sample.ts";
 import { loadExpedition, rewardCatalog } from "../src/core/expedition/definition.ts";
 
@@ -36,6 +37,9 @@ const snapshot = readFileSync(new URL("../data/snapshot.json", import.meta.url),
  * the panel says so itself.
  */
 const previewSeason = loadSeason();
+const dailySample = drawDaily(previewSeason.scenarios.map(s => ({
+  name: s.scenario, category: s.category, window: s.window ?? 0,
+})), previewSeason.name, 1, 0);
 const practice = (() => {
   const statsDir = [
     process.env.APOGEE_STATS_DIR,
@@ -84,6 +88,10 @@ const atlasFiles = [...Array.from({length:6}, (_,i) => `world-${i+1}`), "final",
 const atlasAssets = Object.fromEntries(atlasFiles.map(name => [name, "data:image/svg+xml;base64," + readFileSync(new URL(`assets/atlas/${name}.svg`, RENDERER_DIR)).toString("base64")]));
 const cosmicAssets = atlasFiles.slice(0,7).map(name => atlasAssets[name]);
 const cosmicCss = readFileSync(new URL("cosmic.css", RENDERER_DIR), "utf8").replace(/url\('assets\/atlas\/([a-z0-9-]+)\.svg'\)/g, (_, name) => `url('${atlasAssets[name]}')`);
+// Use the same local artwork in the portable preview and the desktop bundle.
+const sunriseCss = readFileSync(new URL("sunrise.css", RENDERER_DIR), "utf8")
+  .replace(/url\('(assets\/[a-z-]+\.webp)'\)/g, (_, file) =>
+    `url('data:image/webp;base64,${readFileSync(new URL(file, RENDERER_DIR)).toString("base64")}')`);
 const expeditionJs = readFileSync(new URL("expedition.js", RENDERER_DIR), "utf8");
 const expeditionDefinition = loadExpedition();
 const { journeys } = await import('../src/core/expedition/journey.ts');
@@ -114,7 +122,7 @@ const tournamentSample = {
 };
 const body = bodyMatch[1]
   // The preview supplies its own inline script instead of loading the file.
-  .replace(/<script src="(?:renderer|cosmic|expedition|presentation|mixtape-engine|mixtape|ghost|share|practice-prefs|practice-home|coach|queue-board|crowns|race)\.js"><\/script>/g, "");
+  .replace(/<script src="(?:renderer|cosmic|expedition|presentation|mixtape-engine|mixtape|ghost|share|practice-prefs|practice-home|coach|moments|daily|social|queue-board|crowns|race)\.js"><\/script>/g, "");
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Apogee Client Preview</title>
@@ -125,11 +133,14 @@ ${style}
 <style>${readFileSync(new URL("mixtape.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("ghost.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("share.css", RENDERER_DIR), "utf8")}</style>
+<style>${readFileSync(new URL("daily.css", RENDERER_DIR), "utf8")}</style>
+<style>${readFileSync(new URL("social.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("queue-board.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("crowns.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("practice-ux.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("coach.css", RENDERER_DIR), "utf8")}</style>
 <style>${readFileSync(new URL("moments.css", RENDERER_DIR), "utf8")}</style>
+<style>${sunriseCss}</style>
 </head><body data-screen="queue">
 ${body}
 <script id="apogee-snapshot" type="application/json">${snapshot}</script>
@@ -169,6 +180,9 @@ ${rendererJs}
 <script>${readFileSync(new URL("mixtape.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("ghost.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("share.js", RENDERER_DIR), "utf8")}</script>
+<script>window.__APOGEE_DAILY_SAMPLE__ = ${JSON.stringify(dailySample).replace(/</g, "\\u003c")};</script>
+<script>${readFileSync(new URL("daily.js", RENDERER_DIR), "utf8")}</script>
+<script>${readFileSync(new URL("social.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("queue-board.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("crowns.js", RENDERER_DIR), "utf8")}</script>
 <script>${readFileSync(new URL("race.js", RENDERER_DIR), "utf8")}</script>
