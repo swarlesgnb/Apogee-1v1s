@@ -54,10 +54,10 @@
     'Evasive Switching': 'Switch between targets that dodge.',
   };
   const bandGuide = [
-    { tag: 'Checkpoints save', miss: 'Retry a missed target as often as you like. Cleared targets stay cleared, even after closing the app.', best: 'are new to these scenarios, or want progress without pressure' },
-    { tag: 'Warm-up first', miss: 'One short warm-up opens a three-round trial. A miss ends that attempt, but the warm-up stays done: try again straight away.', best: 'like a short goal before the real test' },
-    { tag: 'One safety net', miss: 'Finish a warm-up here and every attempt gets one retry. Clearing without it earns a separate trophy.', best: 'want a real test with a little room for error' },
-    { tag: 'Every run counts', miss: 'No warm-ups. A miss ends the attempt; try again any time.', best: 'want every run to count' },
+    { tag: 'Checkpoints save', miss: 'Retry as many times as you want. Whatever you clear stays cleared, even if you close the app.', best: 'are new to these, or just want to take it easy' },
+    { tag: 'Warm-up first', miss: 'One short warm-up opens a three-round trial. Miss and that attempt’s over, but the warm-up stays done so you can go right back in.', best: 'like a short goal before the real test' },
+    { tag: 'One safety net', miss: 'Do a warm-up here and every attempt gets one retry. There’s a separate trophy for clearing it without.', best: 'want it hard, but with one mistake allowed' },
+    { tag: 'Every run counts', miss: 'No warm-ups, no retries. Miss and you start the attempt over.', best: 'want every run to count' },
   ];
 
   function art(kind, design = 0, color = '#8de8ff') {
@@ -111,14 +111,14 @@
     return `Your best ${number(i.best)} (${percent(i.best, target)}% of target)${gap > 0 ? ` · ${number(gap)} to find` : ' · already beaten once'} · recent median ${number(i.median)} over ${Math.min(10, i.runs)} run${i.runs === 1 ? '' : 's'}`;
   }
   function trialRule(t) {
-    return t?.mode === 'checkpoint' ? 'Miss? Retry the same target. Secured checkpoints stay, even if you stop for the day.'
+    return t?.mode === 'checkpoint' ? 'Miss? Just go again. Your checkpoints stay, even if you stop for the day.'
       : t?.mode === 'prepared' ? (t.misses?.length ? 'No retries left: the next miss ends this attempt.' : 'One retry left. A miss uses it; a second miss ends this attempt.')
       : `${t && !t.mode ? 'Resumed legacy attempt. ' : ''}One run each, in order. A run under target, or on a trial scenario out of turn, ends the attempt.`;
   }
   const routeRule = kind => ({ steady: 'Only runs on this scenario matter, and one under target resets the streak.', score_attack: 'Only a run at or over the target counts. Misses cost nothing.', circuit: 'Each scenario stays done once met. Misses cost nothing.', discovery: 'Any finished run counts. No targets.' }[kind]);
   function routeEffect(id, b, ready, kind) {
     // Survey never counts toward the gate or the retry (engine.ts preparationReady).
-    if (kind === 'discovery') return 'Optional: the Survey fragment. It does not open the trial.';
+    if (kind === 'discovery') return 'Optional: the Survey fragment. It doesn’t open the trial.';
     if (b === 1 && !ready) return 'Completing it opens the trial here.';
     if (b === 2 && !journey().destinations?.[id]?.preparationReady) return 'Completing it gives every attempt here one retry. The trial is open unassisted meanwhile.';
     return 'Optional: an extra relic. The trial here is already open.';
@@ -165,7 +165,7 @@
       return { kind: 'route', id, band: b, scenario: pending.scenario, target: pending.target,
         eyebrow: `${c.kind === 'discovery' ? 'Survey' : 'Warm-up'} · ${label(c.kind)} · ${where} · ${done}/${total}`,
         headline: pending.target === null ? `Play one run of ${pending.scenario}` : c.kind === 'steady' ? `Score ${number(pending.target)}+ on ${pending.scenario}, ${pending.required - (c.progress[pending.scenario] || 0)} more in a row` : `Score ${number(pending.target)} on ${pending.scenario}`,
-        why: `${routeEffect(id, b, j.ready, c.kind)} Runs from ordinary training count too.`,
+        why: `${routeEffect(id, b, j.ready, c.kind)} Normal training runs count too.`,
         rule: routeRule(c.kind),
         path: c.steps.flatMap(st => Array.from({ length: st.required }, (_, n) => ({ scenario: st.scenario, target: st.target, state: n < (c.progress[st.scenario] || 0) ? 'done' : st === pending && n === (c.progress[st.scenario] || 0) ? 'current' : 'next' }))),
         actions: button('Play in KovaaK’s ↗', 'launch', '', !view.canPlay || !bridge, true) + button(gate ? 'Set warm-up aside' : 'Back to the trial', 'pause-route', '', !bridge) };
@@ -188,7 +188,7 @@
         headline: id === 'final' ? `First Light reached in ${def.bands[b]}` : `${where} is yours`,
         why: has(`${id}:${b}:mastery`) ? 'Cleared and mastered. Nothing left to earn here in this difficulty.'
           : id === 'final' ? 'Every destination and the last passage. Replay for mastery, or take the next difficulty.'
-          : `${nextId === 'final' ? 'All six are clear: the last passage is open.' : `Next on the chart: ${destinationName(nextId)}.`} Mastery here is still open: beat every target by 10% in one clean attempt.`,
+          : `${nextId === 'final' ? 'All six are clear: the last passage is open.' : `Next on the chart: ${destinationName(nextId)}.`} You can still go for mastery here: beat every target by 10% in one clean attempt.`,
         actions };
     }
     const r = roster(id, b), goal = rewardGoal(id, b);
@@ -196,7 +196,7 @@
       const offers = (view.offers || []).filter(o => o.kind !== 'discovery');
       return { kind: 'choose', id, band: b, eyebrow: `${where} · ${def.bands[b]}`, headline: 'Pick one warm-up to open the trial',
         why: `Any one of these opens the ${r.length}-round trial${goal ? ` for the ${goal.name}` : ''}. You never need more than one, and switching keeps progress.`,
-        offers, rule: 'Warm-ups count runs from ordinary training too. Misses never undo them.' };
+        offers, rule: 'Normal training runs count for warm-ups too, and misses don’t undo them.' };
     }
     const count = b === 0 ? j.checkpoints : 0;
     const banked = b === 0 && count ? (s.trials.filter(t => t.destination === id && t.band === b && t.mode === 'checkpoint').sort((x, y) => y.results.length - x.results.length)[0]?.results || []) : [];
@@ -256,7 +256,7 @@
         ${flightPath(m.path)}${body}
         ${m.scenario && m.target ? `<p class="exp-intel"><b>${e(readiness(m.scenario, m.target).text)}</b>${e(intelLine(m.scenario, m.target))}</p>` : ''}
         ${m.scenario && focusOf(m.scenario) ? `<p class="exp-cue">“${e(focusOf(m.scenario))}”</p>` : ''}
-        ${lastMiss && missStep ? `<div class="exp-last-result failed"><strong>Last attempt ended · your destination progress is safe</strong><span>${e(lastMiss.scenario)}: ${number(lastMiss.score)} of ${number(missStep.target)} (${percent(lastMiss.score, missStep.target)}%).${lastMiss.scenario !== missStep.scenario ? ` Played out of turn; ${e(missStep.scenario)} was next.` : ` ${number(Math.max(0, missStep.target - lastMiss.score))} short.`}</span></div>` : ''}</div>
+        ${lastMiss && missStep ? `<div class="exp-last-result failed"><strong>Last attempt ended · you didn’t lose any progress</strong><span>${e(lastMiss.scenario)}: ${number(lastMiss.score)} of ${number(missStep.target)} (${percent(lastMiss.score, missStep.target)}%).${lastMiss.scenario !== missStep.scenario ? ` Played out of turn; ${e(missStep.scenario)} was next.` : ` ${number(Math.max(0, missStep.target - lastMiss.score))} short.`}</span></div>` : ''}</div>
       <div class="exp-deck-side">${m.actions ? `<div class="exp-actions exp-main-action">${m.actions}</div>` : ''}
         ${listening ? `<p class="exp-uplink"><i aria-hidden="true"></i>Listening for your run on ${e(awaiting.scenario)}. Finish it in KovaaK’s; the result lands here.</p>` : ''}
         ${m.rule ? `<p class="exp-rule"><b>If you miss</b>${e(m.rule)}</p>` : ''}</div></section>`;
@@ -274,9 +274,9 @@
   function header() {
     const { definition: def, state: s } = view, b = band();
     if (!s) return `<header class="exp-heading"><div><span class="exp-eyebrow">SOLO EXPEDITION</span><h1>First Light</h1></div></header>`;
-    return `<header class="exp-heading"><div><span class="exp-eyebrow">SOLO EXPEDITION / 01</span><h1>First Light<span>Make your way out there.</span></h1></div>
+    return `<header class="exp-heading"><div><span class="exp-eyebrow">SOLO EXPEDITION / 01</span><h1>First Light<span>Six planets, one at a time.</span></h1></div>
       <div class="exp-heading-controls"><label>Difficulty<select id="expBand" aria-label="Expedition difficulty">${def.bands.map((name, i) => `<option value="${i}" ${i === b ? 'selected' : ''}>${e(name)}</option>`).join('')}</select></label><span class="exp-local">Saved on this device</span></div></header>
-      <div class="exp-toolbar"><div class="exp-tabs" role="group" aria-label="Expedition views">${['map', 'collection', 'recap'].map(p => `<button data-exp-action="page" data-page="${p}" aria-pressed="${page === p}">${p === 'map' ? 'Star chart' : p === 'collection' ? `Collection · ${Object.keys(s?.rewards || {}).length}/${view.rewards.length}` : 'Session recap'}</button>`).join('')}</div><details class="exp-band-help"><summary>What changes with difficulty?</summary><p>How forgiving a miss is, and how high the targets are. You can start at any difficulty. Ships and profile rewards are earned once; each difficulty has its own insignias and trophies.</p></details></div>`;
+      <div class="exp-toolbar"><div class="exp-tabs" role="group" aria-label="Expedition views">${['map', 'collection', 'recap'].map(p => `<button data-exp-action="page" data-page="${p}" aria-pressed="${page === p}">${p === 'map' ? 'Star chart' : p === 'collection' ? `Collection · ${Object.keys(s?.rewards || {}).length}/${view.rewards.length}` : 'Session recap'}</button>`).join('')}</div><details class="exp-band-help"><summary>What changes with difficulty?</summary><p>How much a miss hurts, and how high the targets are. Start on any of them. You only earn ships and profile stuff once, but each difficulty has its own insignias and trophies.</p></details></div>`;
   }
   function rewardSpotlight(id, kicker, explanation) {
     const reward = view.rewards.find(r => r.id === id);
@@ -285,7 +285,7 @@
   }
   function routeChoices(id, b, route, ready) {
     const offers = (view.offers || []).filter(o => o.kind !== 'discovery');
-    return `<section class="exp-choice-section" aria-label="Warm-ups"><div class="exp-choice-heading"><p>${e(routeEffect(id, b, ready))} You only ever need one. Runs from ordinary training count, and a warm-up keeps its target and progress if you set it aside.</p></div><div class="exp-choices">${offers.map(offer => {
+    return `<section class="exp-choice-section" aria-label="Warm-ups"><div class="exp-choice-heading"><p>${e(routeEffect(id, b, ready))} You only need one. Normal training runs count, and it keeps your progress if you switch to another.</p></div><div class="exp-choices">${offers.map(offer => {
       const accepted = route?.challenges.find(c => c.kind === offer.kind), active = accepted && !accepted.completedAt;
       const reward = view.rewards.find(r => r.id === offer.reward), required = offer.steps.reduce((n, step) => n + step.required, 0);
       return `<article class="exp-choice ${active && route.selectedKind === offer.kind ? 'selected' : ''}"><div class="exp-choice-art">${art('relic', reward.design, reward.color)}</div><div><span class="exp-choice-count">${required} qualifying run${required === 1 ? '' : 's'}${offer.kind === 'steady' ? ' · in a row' : ''}</span><h4>${e(offer.name)}</h4><p>${e(accepted?.completedAt ? 'Complete. Your relic and progress are saved.' : routeSummary(offer))}</p><small>${has(reward.id) ? 'Relic collected' : `Earns ${e(reward.name)}`}</small></div>${button(accepted?.completedAt ? 'Complete ✓' : active ? 'Resume' : 'Choose', 'accept', `data-kind="${offer.kind}"`, !bridge || !!accepted?.completedAt || active && route.selectedKind === offer.kind)}</article>`;
@@ -316,10 +316,10 @@
       ${cleared && has(`${id}:ship`) && s?.equipped.ship !== `${id}:ship` ? `<div class="exp-actions">${button('Equip earned ship', 'equip', `data-reward="${id}:ship"`, !bridge)}</div>` : ''}
       ${cleared && s?.equipped.insignia !== `${id}:${b}:clear` ? `<div class="exp-actions exp-equip-insignia">${button(`Wear ${e(def.bands[b])} insignia`, 'equip', `data-reward="${id}:${b}:clear"`, !bridge)}</div>` : ''}
       ${s && !final && !inTrial ? `<details class="exp-optional"><summary>Warm-ups${b === 1 && !j.ready ? ' · one opens the trial' : b === 2 && !j.preparationReady ? ' · one earns a retry' : ' · optional relics'}</summary>${routeChoices(id, b, route, j.ready)}</details>` : ''}
-      ${s && !final && !inTrial ? `<details class="exp-optional"><summary>Survey · try three new scenarios</summary><p>No score targets: one run on each of three scenario families earns the Survey fragment. Never required.</p>${button(route?.challenges.find(c => c.kind === 'discovery')?.completedAt ? 'Survey complete ✓' : 'Survey three scenarios', 'accept', 'data-kind="discovery"', !bridge || !!route?.challenges.find(c => c.kind === 'discovery')?.completedAt)}</details>` : ''}
+      ${s && !final && !inTrial ? `<details class="exp-optional"><summary>Survey · try three new scenarios</summary><p>No score targets. Play one run on three different kinds of scenario and you get the Survey fragment. Totally optional.</p>${button(route?.challenges.find(c => c.kind === 'discovery')?.completedAt ? 'Survey complete ✓' : 'Survey three scenarios', 'accept', 'data-kind="discovery"', !bridge || !!route?.challenges.find(c => c.kind === 'discovery')?.completedAt)}</details>` : ''}
       ${b === 2 && final && j.ready && !j.preparationReady && !inTrial ? '<p class="exp-record">For a retry in the last passage, finish one warm-up at each of the six destinations. You can go in unassisted now.</p>' : ''}
-      ${cleared && !inTrial ? `<details class="exp-optional"><summary>Replay for mastery or a better record</summary><p>Mastery needs 110% of every target in one attempt, with no misses. Your clear is permanent whatever happens.</p><div class="exp-actions">${begin()}${b === 2 && j.preparationReady ? button('Replay with one retry ↗', 'start', 'data-approach="prepared" data-launch="1"', !bridge || !view.canPlay || !!active) : ''}</div></details>` : ''}
-      <details class="exp-optional"><summary>How ${e(def.bands[b])} works</summary><p>${e(j.rules)}</p><p>Unrelated scenarios never affect an attempt. Only runs finished after you start count.</p></details>
+      ${cleared && !inTrial ? `<details class="exp-optional"><summary>Replay for mastery or a better record</summary><p>Mastery needs 110% of every target in one attempt, with no misses. You keep your clear no matter what.</p><div class="exp-actions">${begin()}${b === 2 && j.preparationReady ? button('Replay with one retry ↗', 'start', 'data-approach="prepared" data-launch="1"', !bridge || !view.canPlay || !!active) : ''}</div></details>` : ''}
+      <details class="exp-optional"><summary>How ${e(def.bands[b])} works</summary><p>${e(j.rules)}</p><p>Playing other scenarios doesn’t mess up an attempt. Only runs you finish after starting count.</p></details>
     </aside>`;
   }
 
@@ -328,8 +328,8 @@
     const ship = view.rewards.find(r => r.id === s?.equipped.ship), badge = view.rewards.find(r => r.id === s?.equipped.insignia);
     const finished = has(`final:${b}:clear`);
     return `${deck()}
-      ${s ? `<section class="exp-journey" aria-label="Your expedition goal"><div class="exp-journey-copy"><span class="exp-eyebrow">${e(def.bands[b]).toUpperCase()} · ${e(bandGuide[b]?.tag || '').toUpperCase()}</span><h2>${e(j.title)}</h2><p>${e(j.description)}</p></div><div class="exp-journey-progress"><strong>${finished ? 'First Light conquered' : `${j.cleared} / 6 destinations`}</strong><span>${finished ? 'Your collection and records stay yours.' : j.cleared === 6 ? 'The last passage is open.' : 'All six open the last passage.'}</span><div class="exp-signals" role="group" aria-label="Destination progress">${def.destinations.map((d, i) => `<button data-exp-action="select" data-destination="${d.id}" aria-label="${e(d.name)}: ${has(`${d.id}:${b}:clear`) ? 'cleared' : 'not cleared'}" title="${e(d.name)}" class="${has(`${d.id}:${b}:clear`) ? 'lit' : ''}">${has(`${d.id}:${b}:clear`) ? '✓' : i + 1}</button>`).join('')}</div></div></section>` : ''}
-      ${finished ? `<div class="exp-finish"><span aria-hidden="true">✦</span><div><small>${e(def.bands[b]).toUpperCase()} EXPEDITION COMPLETE</small><h2>Expedition complete</h2><p>Clears and rewards are permanent. Mastery and the other difficulties are still open.</p></div>${button('Visit your collection', 'page', 'data-page="collection"')}</div>` : ''}
+      ${s ? `<section class="exp-journey" aria-label="Your expedition goal"><div class="exp-journey-copy"><span class="exp-eyebrow">${e(def.bands[b]).toUpperCase()} · ${e(bandGuide[b]?.tag || '').toUpperCase()}</span><h2>${e(j.title)}</h2><p>${e(j.description)}</p></div><div class="exp-journey-progress"><strong>${finished ? 'First Light conquered' : `${j.cleared} / 6 destinations`}</strong><span>${finished ? 'You keep everything you earned.' : j.cleared === 6 ? 'The last passage is open.' : 'All six open the last passage.'}</span><div class="exp-signals" role="group" aria-label="Destination progress">${def.destinations.map((d, i) => `<button data-exp-action="select" data-destination="${d.id}" aria-label="${e(d.name)}: ${has(`${d.id}:${b}:clear`) ? 'cleared' : 'not cleared'}" title="${e(d.name)}" class="${has(`${d.id}:${b}:clear`) ? 'lit' : ''}">${has(`${d.id}:${b}:clear`) ? '✓' : i + 1}</button>`).join('')}</div></div></section>` : ''}
+      ${finished ? `<div class="exp-finish"><span aria-hidden="true">✦</span><div><small>${e(def.bands[b]).toUpperCase()} EXPEDITION COMPLETE</small><h2>Expedition complete</h2><p>You keep everything you earned. Mastery and the other difficulties are still there if you want more.</p></div>${button('Visit your collection', 'page', 'data-page="collection"')}</div>` : ''}
       <div class="exp-layout ${!s && !picked ? 'exp-layout-solo' : ''}">${!s && !picked ? '' : detail()}<div class="exp-chart-panel"><div class="exp-chart-top"><span>STAR CHART · ANY DESTINATION, ANY ORDER</span><button class="exp-button" data-exp-action="layout" aria-pressed="${listMode}">${listMode ? 'Show star chart' : 'Show destination list'}</button></div>
         <div class="exp-map ${listMode ? 'exp-map-list' : ''}"><div class="exp-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
           ${def.destinations.map((d, i) => {
@@ -350,7 +350,7 @@
     return `<div class="exp-hangar"><div class="exp-hangar-ship">${art('ship', ship?.design ?? -1, ship?.color || '#8de8ff')}</div><div><span class="exp-eyebrow">YOUR HANGAR</span><h2>${e(ship?.name || 'Your first ship')}</h2><p>${count} of ${view.rewards.length} rewards earned.</p><div class="exp-equipped-summary">${['ship', 'frame', 'banner', 'title', 'insignia'].map(kind => `<span><small>${kind}</small>${e(equipped(kind)?.name || 'Default')}</span>`).join('')}</div></div>
       <div class="exp-profile-preview ${frame?.id === 'final:frame' ? 'exp-animated-frame' : ''}" style="--destination:${e(frame?.color || '#658493')};--profile-banner:${e(banner?.color || '#273846')}" data-design="${frame ? frame.design % 3 : 0}"><div class="exp-profile-banner">${banner ? art('banner', banner.design, banner.color) : ''}</div><div class="exp-profile-avatar">${art('ship', ship?.design || 0, ship?.color || '#8de8ff')}</div><strong>${e(title?.name || 'New explorer')}</strong><span>Your expedition identity</span></div></div>
       <div class="exp-filters" role="group" aria-label="Filter collection">${['all', 'earned', 'ship', 'relic', 'frame', 'banner', 'title', 'insignia', 'trophy'].map(f => `<button data-exp-action="filter" data-filter="${f}" aria-pressed="${filter === f}">${f === 'all' ? 'All rewards' : f}</button>`).join('')}</div>
-      ${visible.length ? `<div class="exp-rewards">${visible.map(rewardCard).join('')}</div>` : '<div class="exp-empty"><h2>Your collection begins with one clear.</h2><p>Clear a destination to earn its ship, or finish a warm-up for a relic.</p></div>'}`;
+      ${visible.length ? `<div class="exp-rewards">${visible.map(rewardCard).join('')}</div>` : '<div class="exp-empty"><h2>Nothing in here yet.</h2><p>Clear a planet to get its ship, or finish a warm-up for a relic.</p></div>'}`;
   }
   function recap() {
     const s = view.state, since = view.sessionStartedAt;
@@ -366,7 +366,7 @@
       return { scenario, previous: before.length ? Math.max(...before) : null, best };
     }).filter(g => g.previous !== null && g.best > g.previous).sort((a, b) => (b.best / (b.previous || 1)) - (a.best / (a.previous || 1))).slice(0, 4);
     return `<div class="exp-recap-hero"><span class="exp-eyebrow">SINCE YOU OPENED APOGEE</span><h2>This session</h2><div class="exp-stats"><span><b>${runs.length}</b>valid runs</span><span><b>${completed.length}</b>warm-ups finished</span><span><b>${trials.length}</b>trials attempted</span><span><b>${earned.length}</b>rewards earned</span></div></div>
-      ${banked || gains.length ? `<div class="exp-session-progress"><h3>Session progress</h3>${banked ? `<p>${banked} new checkpoint${banked === 1 ? '' : 's'} secured this session.</p>` : ''}${gains.map(g => `<p><strong>${e(g.scenario)}</strong><span>${number(g.previous)} → ${number(g.best)} · new best in your expedition log</span></p>`).join('')}<small>Score comparisons use runs recorded since joining this expedition.</small></div>` : ''}
+      ${banked || gains.length ? `<div class="exp-session-progress"><h3>Session progress</h3>${banked ? `<p>${banked} new checkpoint${banked === 1 ? '' : 's'} secured this session.</p>` : ''}${gains.map(g => `<p><strong>${e(g.scenario)}</strong><span>${number(g.previous)} → ${number(g.best)} · new best in your expedition log</span></p>`).join('')}<small>This only compares runs since you started the expedition.</small></div>` : ''}
       <div class="exp-recap-columns"><div><h3>Warm-ups</h3>${completed.map(({ key: k, c }) => `<p class="exp-recap-entry">✓ ${e(destinationName(k.split(':')[0]))} / ${e(view.definition.bands[Number(k.split(':')[1])])} · ${label(c.kind)} complete</p>`).join('')}${active.map(({ key: k, c }) => `<p class="exp-recap-entry">${e(destinationName(k.split(':')[0]))} / ${e(view.definition.bands[Number(k.split(':')[1])])} · ${label(c.kind)}<span>${c.steps.reduce((n, step) => n + (c.progress[step.scenario] || 0), 0)} qualifying runs so far</span></p>`).join('') || '<p>Nothing completed this session.</p>'}</div><div><h3>Trial log & records</h3>${[...trials].reverse().map(t => {
         const prior = (s?.trials || []).filter(p => p.destination === t.destination && p.band === t.band && p.status === 'cleared' && p.startedAt < t.startedAt);
         const score = t.status === 'cleared' ? Math.min(...t.results.map((r, i) => r.score / t.steps[i].target)) : 0;
@@ -391,7 +391,7 @@
     const focusData = focused?.dataset ? JSON.stringify({ ...focused.dataset }) : null;
     window.ApogeeCosmic?.beforeRender();
     root.innerHTML = header() + (view.error ? `<div class="exp-error" role="alert">${e(view.error)}</div>` : '') + (view.warning ? `<p class="exp-preview-note">${e(view.warning)}</p>` : '') + (!bridge ? '<p class="exp-preview-note">Design preview · campaign progress and game launching are available in the desktop app.</p>' : '') + (page === 'map' ? map() : page === 'collection' ? collection() : recap());
-    if (view.state && !view.canPlay && bridge) root.querySelector('.exp-toolbar').insertAdjacentHTML('afterend', `<div class="exp-folder-needed"><div><strong>Reconnect your stats folder</strong><p>Your saved progress is safe. Choose your KovaaK’s stats folder to continue playing.</p></div>${button('Choose stats folder', 'folder')}</div>`);
+    if (view.state && !view.canPlay && bridge) root.querySelector('.exp-toolbar').insertAdjacentHTML('afterend', `<div class="exp-folder-needed"><div><strong>Reconnect your stats folder</strong><p>Your progress is safe. Pick your KovaaK’s stats folder to keep going.</p></div>${button('Choose stats folder', 'folder')}</div>`);
     root.querySelectorAll('details').forEach(el => { el.open = open.has(detailKey(el)); });
     root.querySelectorAll('button, select').forEach(el => { if (busy) el.disabled = true; });
     if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
@@ -402,7 +402,7 @@
     const m = nextMove();
     if (homeTitle) homeTitle.textContent = !view.state ? 'First Light expedition' : m.kind === 'trial' ? `${destinationName(m.id)} · attempt in progress` : `${destinationName(m.id)} · ${view.definition.bands[m.band]}`;
     if (homeDetail) homeDetail.textContent = !view.state ? 'Solo. Six planets, one per aim category.'
-      : m.kind === 'cleared' && !m.actions?.includes('data-destination') ? 'Rewards collected. Try mastery, beat your record, or explore another destination.'
+      : m.kind === 'cleared' && !m.actions?.includes('data-destination') ? 'Got everything here. Go for mastery, beat your record, or try another planet.'
       : m.kind === 'choose' ? 'Next: pick one warm-up to open the trial.'
       : `Next: ${m.headline}.`;
     const profile = document.getElementById('screen-profile');
@@ -436,13 +436,13 @@
         const where = destinationName(t.destination), missCount = (t.misses?.length || 0) - (priorTrial.misses?.length || 0);
         if (t.status === 'cleared') {
           const run = t.results.at(-1);
-          return { ...base(run), target: t.steps.at(-1).target, tone: 'clear', more: more(1), title: t.destination === 'final' ? 'First Light reached' : `${where} cleared`, text: 'Every target met. The clear and its rewards are saved for good.' };
+          return { ...base(run), target: t.steps.at(-1).target, tone: 'clear', more: more(1), title: t.destination === 'final' ? 'First Light reached' : `${where} cleared`, text: 'Hit every target. You keep this one for good.' };
         }
         if (t.status === 'failed') {
           const run = t.misses?.at(-1) || t.results.at(-1), step = t.steps[t.misses?.length ? t.results.length : t.results.length - 1];
           const wrong = run.scenario !== step.scenario;
           return { ...base(run), target: wrong ? null : step.target, tone: 'fail', more: more(1), title: 'Attempt over',
-            text: `${wrong ? `Played out of turn: ${step.scenario} was next.` : `${number(step.target - run.score)} short.`} The destination stays open${t.band === 1 ? ' and its warm-up stays done' : ''}. Go again whenever you are ready.` };
+            text: `${wrong ? `Played out of turn: ${step.scenario} was next.` : `${number(step.target - run.score)} short.`} The destination stays open${t.band === 1 ? ' and its warm-up stays done' : ''}. Go again whenever you’re ready.` };
         }
         if (t.results.length > priorTrial.results.length) {
           const run = t.results.at(-1), step = t.steps[t.results.length - 1], upcoming = t.steps[t.results.length];
@@ -452,7 +452,7 @@
         if (missCount > 0) {
           const run = t.misses.at(-1), step = t.steps[t.results.length];
           return { ...base(run), target: step.target, tone: 'miss', more: more(1), title: t.mode === 'prepared' ? 'Retry used' : 'Not this time',
-            text: t.mode === 'prepared' ? `${number(step.target - run.score)} short. You are still in: the next miss ends the attempt.` : `${number(step.target - run.score)} short. Same target, as many tries as you need${t.results.length ? `; ${t.results.length} checkpoint${t.results.length === 1 ? '' : 's'} safe` : ''}.` };
+            text: t.mode === 'prepared' ? `${number(step.target - run.score)} short. You’re still in, but the next miss ends it.` : `${number(step.target - run.score)} short. Same target, as many tries as you need${t.results.length ? `; ${t.results.length} checkpoint${t.results.length === 1 ? '' : 's'} safe` : ''}.` };
         }
         const run = relevant.at(-1);
         return { ...base(run), target: null, tone: 'info', more: more(1), title: 'Not the current target', text: `Checkpoints only count the next target in order: ${t.steps[t.results.length].scenario}.` };
@@ -533,7 +533,7 @@
         if (launched) awaiting = { scenario: m.scenario || '', at: Date.now() };
       }
       if (action.type === 'abandon' || action.type === 'select' && action.band !== priorBand) awaiting = null;
-    } catch (err) { message(`The action could not finish: ${err.message || err}`); }
+    } catch (err) { message(`That didn’t work: ${err.message || err}`); }
     finally { busy = false; render();
       if (action.type === 'select') {
         const control = focusSelector ? [...root.querySelectorAll(focusSelector)].find(el => el.dataset.destination === focusDestination) : focusId ? document.getElementById(focusId) : null;
@@ -580,7 +580,7 @@
   });
   if (bridge?.expedition) {
     bridge.onExpedition(v => receive(v));
-    bridge.expedition().then(v => receive(v, true)).catch(err => { root.textContent = 'The expedition could not load.'; message(String(err)); });
+    bridge.expedition().then(v => receive(v, true)).catch(err => { root.textContent = 'Couldn’t load the expedition.'; message(String(err)); });
   } else if (window.__APOGEE_EXPEDITION__) receive(window.__APOGEE_EXPEDITION__, true);
   else root.innerHTML = '<p class="exp-empty">Rebuild the design preview to include the expedition.</p>';
 })();

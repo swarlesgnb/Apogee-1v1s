@@ -41,6 +41,8 @@ async function waitFor(source: string) {
   }
   throw new Error(`UI condition timed out: ${source}`);
 }
+/** The rail folds, so a screen's own tab is not always on show. */
+const go = (screen: string) => evaluate(`openScreen(${JSON.stringify(screen)})`);
 async function click(selector: string) {
   const found = await evaluate<boolean>(`(()=>{const el=document.querySelector(${JSON.stringify(selector)}); if(!el||el.disabled||!el.checkVisibility())return false;el.click();return true})()`);
   assert.ok(found, `Missing or disabled control ${selector}`);
@@ -87,7 +89,7 @@ app.whenReady().then(async () => {
   for (const [width,height] of screenSizes) {
     win.setSize(width,height);
     for (const screen of screens) {
-      await click(`.tab[data-screen="${screen}"]`);
+      await go(screen);
       await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
       const layout = await evaluate<{active:boolean, text:number, overflow:number}>(`(()=>{const panel=document.getElementById('screen-${screen}'), scroller=document.querySelector('.scroll');return {active:panel.classList.contains('active'),text:panel.textContent.trim().length,overflow:scroller.scrollWidth-scroller.clientWidth}})()`);
       assert.ok(layout.active && layout.text > 0, `${screen} has no visible content`);
@@ -103,7 +105,7 @@ app.whenReady().then(async () => {
   }
   if (screenSizes.length) console.log(`PASS: ${screens.length} application screens render without page overflow at three window sizes.`);
   win.setSize(1440,1080);
-  await click('.tab[data-screen="expedition"]');
+  await go('expedition');
   await evaluate(`document.getElementById('app').hidden=true; document.getElementById('empty').hidden=false`);
   assert.ok(await evaluate(`document.getElementById('expeditionRoot').checkVisibility()`), 'Expedition onboarding must work without a first stats snapshot');
   assert.equal(await evaluate(`getComputedStyle(document.getElementById('empty')).display`), 'none');
@@ -231,7 +233,7 @@ app.whenReady().then(async () => {
   await publish(state);
   assert.ok(state.rewards[`${d.id}:2:direct`]);
   dir = null; await publish(state);
-  assert.match(await evaluate<string>(`document.querySelector('.exp-folder-needed').textContent`), /saved progress is safe/);
+  assert.match(await evaluate<string>(`document.querySelector('.exp-folder-needed').textContent`), /progress is safe/);
   await click('.exp-folder-needed [data-exp-action="folder"]');
   await waitFor(`!document.querySelector('.exp-folder-needed')`);
   assert.ok(service.view(dir).state!.rewards[`${d.id}:2:direct`]);
@@ -273,7 +275,7 @@ app.whenReady().then(async () => {
   full.equipped={ship:'final:ship',frame:'final:frame',banner:'final:banner',title:'final:title'};
   full.selected = 'final';
   await publish(full);
-  assert.match(await evaluate<string>(`document.getElementById('expeditionHomeDetail').textContent`), /Rewards collected/);
+  assert.match(await evaluate<string>(`document.getElementById('expeditionHomeDetail').textContent`), /Got everything here/);
   await click('[data-page="collection"]');
   await click('[data-filter="all"]');
   assert.equal(await evaluate(`document.querySelectorAll('.exp-reward.owned').length`),122);
@@ -309,9 +311,9 @@ app.whenReady().then(async () => {
   for(let i=0;i<3;i++){await click('[data-page="collection"]');await click('[data-page="map"]');}
   assert.ok(await evaluate(`document.querySelector('.cosmic-canvas')===window.__cosmicTestCanvas`),'Map and hangar reuse their renderer');
   assert.equal(await evaluate(`window.ApogeeCosmic.inspect().geometries`),geometryCount,'Page changes do not accumulate geometry');
-  await click('.tab[data-screen="profile"]');
+  await go('profile');
   await waitFor(`!window.ApogeeCosmic.inspect().animating`);
-  await click('.tab[data-screen="expedition"]');
+  await go('expedition');
   await waitFor(`window.ApogeeCosmic.inspect().animating`);
   // Simulate context loss through the browser event so fallback can be checked deterministically.
   await evaluate(`document.querySelector('.cosmic-canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true}))`);

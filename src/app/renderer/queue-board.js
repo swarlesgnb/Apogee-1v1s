@@ -75,17 +75,17 @@
     }
     const label = p.shadow?.label ?? '';
     const head = p.outcome === 'plant'
-      ? 'The banked rounds near your rating are mostly scenarios you just played, so this is three fresh ones.'
-      : 'No one in your band right now.';
+      ? 'You just played most of the saved rounds near your rating, so here’s three fresh ones.'
+      : 'Nobody in your band right now.';
     plan.innerHTML = `
       <span class="qb-glyph shadow">${SHADOW}</span>
       <div class="qb-plan-body">
         <strong>${e(head)}</strong>
-        <p>You'll face a Shadow now: <b>${e(label)}</b>, a synthetic opponent decided like ranked, best of three on raw score. It moves no rating.</p>
-        <p class="qb-flagline">${FLAG}<span>Your three runs join the bank: whoever draws them later plays you, and you'll hear how it went.</span></p>
-        ${p.scored < p.total ? `<p class="qb-thin">The Shadow has a committed score on ${p.scored} of ${p.total} scenarios here. A round without one is not contested.</p>` : ''}
+        <p>You’ll get a Shadow instead: <b>${e(label)}</b>, basically a bot with set scores. Same rules as ranked, best of three on raw score, no rating.</p>
+        <p class="qb-flagline">${FLAG}<span>Your three runs get saved too, so someone else can play against them later. You’ll hear how it went.</span></p>
+        ${p.scored < p.total ? `<p class="qb-thin">The Shadow has a score on ${p.scored} of ${p.total} scenarios here. Rounds without one don’t count.</p>` : ''}
         <details class="qb-what"><summary>What is a Shadow?</summary>
-          <p>Not a player. On each of the three scenarios the Shadow scores what Season 1's own thresholds put at that percentile of the scenario's board: ${e(label.replace(/ on each$/, ''))} beats ${e(p.shadow?.percentile ?? 50)} of every 100 scores on it. Beat it and the next Shadow is a rung harder; lose and it is a rung easier.</p>
+          <p>It’s not a real player. On each of the three scenarios it scores whatever sits at that percentile of the board: ${e(label.replace(/ on each$/, ''))} beats ${e(p.shadow?.percentile ?? 50)} of every 100 scores on it. Beat it and the next one’s a step harder, lose and it’s a step easier.</p>
         </details>
       </div>`;
   }
@@ -153,11 +153,11 @@
     panel.hidden = false;
     const unread = new Set((board.news ?? []).map((n) => n.matchId));
     panel.innerHTML = `
-      <div class="phead"><h2>Shadows and your banked rounds</h2><span class="note">${recent.length ? `${recent.length} played this week` : 'none played this week'}</span></div>
+      <div class="phead"><h2>Shadows and your saved rounds</h2><span class="note">${recent.length ? `${recent.length} played this week` : 'none played this week'}</span></div>
       <div class="pbody">
         <p class="qb-ladder">${SHADOW}<span>${ladderLine(s)}</span></p>
         ${recent.length ? `<ul class="qb-flags">${recent.slice(0, 6).map((n) => newsRow(n, unread.has(n.matchId))).join('')}</ul>` : ''}
-        <p class="qb-foot">Every match you finish, a Shadow match included, puts your three runs in the bank. When somebody's queue draws them you are told here; ranked rates the player who played, so nothing here moves your rating.</p>
+        <p class="qb-foot">Every match you finish saves your three runs, Shadow matches too. If someone else gets matched against them it shows up here. It never touches your rating.</p>
       </div>`;
   }
 
@@ -171,7 +171,7 @@
     toast.className = `qb-toast ${t ? (t.theirs > t.yours ? 'down' : t.theirs < t.yours ? 'up' : '') : ''}`;
     toast.innerHTML = `
       <span class="qb-glyph flag">${FLAG}</span>
-      <div><strong>Your banked rounds were played</strong><p>${e(first.line)}${fresh.length > 1 ? ` And ${fresh.length - 1} more.` : ''} Unrated for you.</p></div>
+      <div><strong>Someone played your saved rounds</strong><p>${e(first.line)}${fresh.length > 1 ? ` And ${fresh.length - 1} more.` : ''} Unrated for you.</p></div>
       <button type="button" data-qb="view">View</button>
       <button type="button" class="qb-x" data-qb="close" aria-label="Dismiss">×</button>`;
     clearTimeout(announce.timer);
@@ -201,7 +201,7 @@
     set('oppTier', `${s.label} · synthetic`);
     const tier = $('oppTier');
     if (tier) tier.style.color = '';
-    set('oppAge', 'no rating change · your runs join the bank');
+    set('oppAge', 'no rating change · your runs get saved');
     const bar = $('oddsBar');
     if (bar) bar.innerHTML = '<div class="qb-odds-them" style="flex:1"></div>';
     set('oddsYou', 'unrated');
@@ -226,7 +226,7 @@
     const banked = (s.countedRounds ?? 0) === (s.rounds?.length ?? -1);
     resultCard.hidden = false;
     resultCard.innerHTML = `
-      ${banked ? `<div class="qb-card flag"><span class="qb-glyph flag">${FLAG}</span><div><strong>In the bank</strong><p>Your three runs are now banked rounds. Whoever draws them plays you, and you'll hear how it went. Unrated for you.</p></div></div>` : ''}
+      ${banked ? `<div class="qb-card flag"><span class="qb-glyph flag">${FLAG}</span><div><strong>Saved</strong><p>Your three runs are saved now. Someone might get matched against them, and you’ll hear how it went. Unrated for you.</p></div></div>` : ''}
       <div class="qb-card shadow"><span class="qb-glyph shadow">${SHADOW}</span><div><strong>Shadow ladder</strong><p>${board?.shadow ? ladderLine(board.shadow) : `This was ${e(s.shadow.label)}, rung ${e(s.shadow.rung + 1)} of 7.`}</p></div></div>`;
   }
 
@@ -241,12 +241,12 @@
     const sh = s.shadow;
     const big = $('verdictBig');
     if (big) {
-      big.textContent = sh.verdict === 'win' ? 'Shadow beaten' : sh.verdict === 'loss' ? 'Shadow wins' : sh.verdict === 'draw' ? 'Level with the Shadow' : 'No result';
+      big.textContent = sh.verdict === 'win' ? 'Shadow beaten' : sh.verdict === 'loss' ? 'Shadow wins' : sh.verdict === 'draw' ? 'Tied with the Shadow' : 'No result';
       big.style.color = sh.verdict === 'win' ? 'var(--up)' : sh.verdict === 'loss' ? 'var(--down)' : 'var(--ink)';
     }
     const scores = $('verdictScores');
     if (scores) scores.textContent = sh.verdict === 'void'
-      ? 'the Shadow match could not be judged'
+      ? 'couldn’t score the Shadow match'
       : `${tally(sh.tally)} on rounds · Shadow: ${sh.label}` + (Number.isFinite(s.yourMatchScore) ? `   ·   you ${pct(s.yourMatchScore)} against your usual` : '');
     const move = $('ratingMove');
     if (move) {

@@ -1,16 +1,16 @@
-/* Celestial atlas: pale instruments against dark mineral and deep space. */
+/* Shared surface and accent ramp. The theme picker reads these values at boot. */
 :root {
-  --ground:#090c12; --panel:#121822; --well:#0c111a; --control:#1d2735;
-  --control-hi:#29374a; --rule:#2c3746; --rule-2:#435268; --rule-3:#7b8b9f;
-  --ink:#f2f0e8; --ink-mid:#d3dae2; --ink-dim:#a4b2c4;
-  --brand:#e5edb0; --brand-ink:#151c15; --brand-well:#303729;
-  --brand-line:#79815a; --brand-dim:#929b74; --chrome:#080c12;
-  --card:#141b27; --sunk:#080d15; --raised:#283448; --slot:#1a2432;
-  --tab-on:#202b36; --tab-on-line:#526273; --tab-on-ink:#f2f0e8; --tab-on-key:#d8e3cf;
-  --up:#b4e6cf; --down:#ffafa6; --warn:#ecd394; --rail-w:210px; --bar-h:62px;
-  --font:"Segoe UI Variable Text","Segoe UI",sans-serif;
-  --display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif;
-  --cosmic-line:rgba(186,211,233,.14); --cosmic-soft:rgba(163,195,225,.06);
+  --ground:#090d16; --panel:#121925; --well:#0e1420; --control:#1c2637;
+  --control-hi:#263246; --rule:#283346; --rule-2:#3b4960; --rule-3:#7384a2;
+  --ink:#f5f7ff; --ink-mid:#c6d0e1; --ink-dim:#9baac3;
+  --brand:#ff935f; --brand-ink:#211008; --brand-well:#392723;
+  --brand-line:#9d5f45; --brand-dim:#c67c5b; --chrome:#0d121d;
+  --card:#161f2d; --sunk:#080d16; --raised:#263247; --slot:#182334;
+  --tab-on:#372722; --tab-on-line:#885034; --tab-on-ink:#fff2e9; --tab-on-key:#ffbf9f;
+  --up:#69e4bb; --down:#ff9098; --warn:#ffcd80; --rail-w:210px; --bar-h:64px;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --cosmic-line:color-mix(in srgb,var(--ink-dim) 17%,transparent); --cosmic-soft:color-mix(in srgb,var(--ink-dim) 6%,transparent);
 }
 body { background:var(--ground); color:var(--ink); }
 body::before { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 90% 0%,#32445228,transparent 52%); z-index:-1; }

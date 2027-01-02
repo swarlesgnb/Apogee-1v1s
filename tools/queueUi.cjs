@@ -65,17 +65,17 @@ app.whenReady().then(async () => {
   await choose(screens.planShadow.preview.category);
   assert.equal(await run(`document.getElementById('queuePlan').hidden`), false, 'the plan is shown before queueing');
   const plan = await clean('#queuePlan', 'plan');
-  assert.match(plan, /No one in your band right now\./);
-  assert.match(plan, /You'll face a Shadow now: an? \d+(st|nd|rd|th)-percentile score on each, a synthetic opponent decided like ranked, best of three on raw score/);
-  assert.match(plan, /Your three runs join the bank/);
+  assert.match(plan, /Nobody in your band right now\./);
+  assert.match(plan, /You’ll get a Shadow instead: an? \d+(st|nd|rd|th)-percentile score on each, basically a bot with set scores\. Same rules as ranked, best of three on raw score, no rating/);
+  assert.match(plan, /Your three runs get saved too/);
   await scrollTo('#queuePlan'); await settle(); await fits('plan'); await shot('1-queue-plan-shadow');
   await run(`document.querySelector('#queuePlan details').open=true;true`); await wait(200);
-  assert.match(await clean('#queuePlan', 'plan open'), /Season 1's own thresholds put at that percentile/);
+  assert.match(await clean('#queuePlan', 'plan open'), /whatever sits at that percentile of the board/);
   await shot('1b-queue-plan-what-is-a-shadow');
 
   // 1c. find-match planting fresh scenarios
   await run(`window.__qbSet(${J(screens.planPlant)});true`); await choose('Static Clicking'); await choose('All categories');
-  assert.match(await clean('#queuePlan', 'plant plan'), /mostly scenarios you just played, so this is three fresh ones/);
+  assert.match(await clean('#queuePlan', 'plant plan'), /just played most of the saved rounds near your rating, so here’s three fresh ones/);
   await scrollTo('#queuePlan'); await shot('1c-queue-plan-planting');
 
   // 2. the Shadow match itself
@@ -94,7 +94,7 @@ app.whenReady().then(async () => {
   const result = await clean('#screen-result .panel', 'result');
   assert.ok(!/Nothing was rated|no opponent/.test(result), 'the result never says there was nobody');
   assert.match(result, /2–1 on rounds · Shadow: an? \d+(st|nd|rd|th)-percentile score on each/);
-  assert.match(result, /In the bank/);
+  assert.match(result, /Saved/);
   assert.match(result, /Shadow · unrated/i);
   assert.match(result, /Next Shadow: an? \d+(st|nd|rd|th)-percentile score on each/);
   await run(`document.getElementById('queueToast').hidden=true;document.querySelector('#screen-result').scrollIntoView({block:'start'});true`); await wait(200);

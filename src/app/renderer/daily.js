@@ -8,11 +8,27 @@
 (() => {
   const root = document.getElementById('dailyRoot');
   const bridge = window.apogee;
-  if (!root || !bridge?.daily) return;
+  if (!root) return;
   const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => (Number.isFinite(n) ? (Math.abs(n - Math.round(n)) < 0.05 ? Math.round(n).toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 1 })) : '–');
   const pct = (v) => (Number.isFinite(v) ? `${v > 0.0005 ? '+' : v < -0.0005 ? '−' : ''}${Math.abs(v * 100).toFixed(1)}%` : '–');
   const tone = (v) => (!Number.isFinite(v) ? '' : v > 0.0005 ? 'up' : v < -0.0005 ? 'down' : 'level');
+
+  if (!bridge?.daily) {
+    const draw = window.__APOGEE_DAILY_SAMPLE__;
+    if (!draw) return;
+    const library = window.__APOGEE_PRACTICE__?.scenarios?.length;
+    root.innerHTML = `<header class="dy-head"><div><div class="dy-kicker">Example draw</div>
+      <h1>Daily challenge</h1><p>Everyone in your band gets the same three. Play today’s in the desktop app and keep a streak going.</p></div></header>
+      <ol class="dy-lanes">${draw.scenarios.map((name, i) => `<li class="dy-lane"><span class="dy-glyph">${i + 1}</span>
+        <div class="dy-lane-body"><small>${e(draw.skills[i])}</small><strong>${e(name)}</strong></div>
+        ${library ? `<button type="button" data-drill="${i}" aria-label="Find ${e(name)} in the library">View drill</button>` : ''}</li>`).join('')}</ol>`;
+    root.addEventListener('click', event => {
+      const button = event.target.closest('[data-drill]');
+      if (button) browseScenarios({ query: draw.scenarios[Number(button.dataset.drill)] });
+    });
+    return;
+  }
 
   let screen = null;
   let received = 0;
@@ -52,15 +68,15 @@
       <div>
         <div class="dy-kicker">${MARK}<span>Apogee Daily · ${e(s.band.name)}</span></div>
         <h1>${s.number >= 1 ? `Daily #${s.number}` : 'Apogee Daily'}</h1>
-        <p>Three scenarios, the same for everyone in ${e(s.band.name)} today: one Clicking, one Tracking, one Switching.
-          Your first run on each counts, against your own baseline. Unrated.</p>
+        <p>Same three scenarios for everyone in ${e(s.band.name)} today: one Clicking, one Tracking, one Switching.
+          Only your first run on each counts, and it’s scored against your own baseline. Unrated.</p>
       </div>
       <div class="dy-side">
         <div class="dy-streak ${streak > 0 ? 'on' : ''}" title="Consecutive dailies played, in any band">
           <strong>${streak}</strong><span>day<br>streak</span>
         </div>
-        <div class="dy-next" title="The draw changes at 08:00 UTC, at the same moment for everyone">
-          <small>Next draw in</small><strong data-dy-next>${hm(remaining())}</strong>
+        <div class="dy-next" title="Changes at 08:00 UTC for everyone">
+          <small>New one in</small><strong data-dy-next>${hm(remaining())}</strong>
         </div>
       </div>
     </header>`;
@@ -77,7 +93,7 @@
     const p = screen.proposedBand;
     if (!p) return '';
     return `<div class="dy-proposal" role="status">
-      <span>The link you opened is for the <b>${e(p.name)}</b> daily. You are playing ${e(screen.band.name)}.</span>
+      <span>The link you opened is for the <b>${e(p.name)}</b> daily. You’re playing ${e(screen.band.name)}.</span>
       <button type="button" class="dy-primary" data-dy-band="${p.index}">Switch to ${e(p.name)}</button>
       <button type="button" class="dy-quiet" data-dy-do="dismissBand">Keep ${e(screen.band.name)}</button>
     </div>`;
@@ -92,11 +108,11 @@
           <span><small>Delta</small><b class="${tone(r.delta)}">${r.delta === null ? '–' : pct(r.delta)}</b></span>
         </div>
         <div class="dy-why">${r.glyph === 'first'
-          ? 'No run on it before today, so this one sets your baseline. Counted as played, not scored.'
+          ? 'First time on this one, so it just sets your baseline. Counts as played, not scored.'
           : r.provisional
-            ? `Provisional: ${r.priorRuns} earlier ${r.priorRuns === 1 ? 'run' : 'runs'} behind the baseline; it settles at 5.`
+            ? `Provisional: ${r.priorRuns} earlier ${r.priorRuns === 1 ? 'run' : 'runs'} behind the baseline, it settles at 5.`
             : `Baseline from your last ${Math.min(r.priorRuns, 50)} runs before today.`}</div>`
-      : '<div class="dy-why">Your first run on it after 08:00 UTC counts. Later runs on it are practice.</div>';
+      : '<div class="dy-why">Your first run after 08:00 UTC counts. Anything after that is practice.</div>';
     return `<li class="dy-lane ${played ? 'played' : 'pending'} g-${e(r.glyph)}">
       <div class="dy-glyph" aria-hidden="true">${e(r.char)}</div>
       <div class="dy-lane-body">
@@ -114,7 +130,7 @@
     const s = screen;
     if (!s.complete) {
       const left = s.rounds.filter((r) => r.score === null).length;
-      return `<div class="dy-progress">${left === 3 ? 'Play the three in any order. The result fills in from your stats folder as each run lands.'
+      return `<div class="dy-progress">${left === 3 ? 'Play them in any order. Results show up as you finish each run.'
         : `${3 - left} of 3 in. ${left} to go.`}</div>`;
     }
     const grid = s.rounds.map((r) => `<span class="g-${e(r.glyph)}" title="${e(r.word)}">${e(r.char)}</span>`).join('');
@@ -122,14 +138,14 @@
       <div class="dy-result-top">
         <div class="dy-grid" aria-label="${e(s.rounds.map((r) => `${r.skill}: ${r.word}`).join('; '))}">${grid}</div>
         <div class="dy-mean">
-          <small>Mean delta</small>
+          <small>Average</small>
           <strong class="${tone(s.meanDelta)}">${s.meanDelta === null ? 'baselines set' : pct(s.meanDelta)}</strong>
           ${s.provisional ? '<span>provisional baselines</span>' : ''}
         </div>
       </div>
       <div class="dy-share">
         <div class="dy-share-text">
-          <div class="dy-label">Share text <span>names no scenario, so it spoils nothing</span></div>
+          <div class="dy-label">Share text <span>no scenario names, so no spoilers</span></div>
           <pre>${e(s.shareText || '')}</pre>
           <div class="dy-actions">
             <button type="button" class="dy-primary" data-dy-do="copy" ${busy ? 'disabled' : ''}>Copy text</button>
@@ -144,7 +160,7 @@
     const shot = images[layout];
     return `<div class="dy-share-image">
       <div class="dy-label">Share image</div>
-      <div class="dy-frame ${layout}">${shot?.png ? `<img alt="Share image preview" src="${e(shot.png)}">` : `<div class="dy-frame-empty">${e(shot?.error || 'Drawing the image…')}</div>`}</div>
+      <div class="dy-frame ${layout}">${shot?.png ? `<img alt="Share image preview" src="${e(shot.png)}">` : `<div class="dy-frame-empty">${e(shot?.error || 'Drawing it…')}</div>`}</div>
       <div class="dy-actions">
         <button type="button" data-dy-layout="landscape" aria-pressed="${layout === 'landscape'}">Landscape</button>
         <button type="button" data-dy-layout="portrait" aria-pressed="${layout === 'portrait'}">Story</button>
@@ -161,8 +177,8 @@
     if (b.board?.you) {
       const you = b.board.you;
       const place = you.percentile === null
-        ? (you.meanDelta === null ? 'Your rounds all set baselines today, so you are counted and not placed.'
-          : b.board.ranked <= 1 ? `You are the first in ${band} today. The board fills as others play.` : 'Placed.')
+        ? (you.meanDelta === null ? 'All three just set baselines today, so you’re on the count but not ranked.'
+          : b.board.ranked <= 1 ? `You’re the first one in ${band} today. It fills up as more people play.` : 'Placed.')
         : `Ahead of <b>${Math.round(you.percentile)}%</b> of today's players in ${band}.`;
       body = `<p class="dy-place">${place}</p>
         <div class="dy-board-figs">
@@ -177,7 +193,7 @@
     const retry = b.state === 'error' || b.state === 'unavailable'
       ? '<button type="button" data-dy-do="post">Try again</button>' : '';
     return `<section class="dy-board" aria-label="Today's board">
-      <div class="dy-label">Today's board · ${band} <span>a percentile among today's players, never a name</span></div>
+      <div class="dy-label">Today's board · ${band} <span>just a percentile, no names</span></div>
       ${body}
       ${b.message ? `<p class="dy-board-msg ${e(b.state)}">${e(b.message)}</p>` : ''}
       ${retry}
@@ -187,11 +203,11 @@
   function foot() {
     return `<details class="dy-how"><summary>How the Daily works</summary>
       <ul>
-        <li>One draw per band per day. The day changes at 08:00 UTC, at the same moment for everyone, so nobody plays tomorrow's draw while somebody else is still on today's.</li>
-        <li>The first run on each scenario after the change counts. Practice before then raises the baseline you are measured against, so it does not buy a better day.</li>
-        <li>A round is above or below your baseline by more than 1%, or near it. With no run on a scenario before today, the run sets your baseline instead (○).</li>
-        <li>The share text and image name no scenario, so a post spoils nothing for anyone who has not played.</li>
-        <li>Nothing here moves your rating. Signed in, a finished day goes to the board, which the server rebuilds from your runs.</li>
+        <li>Each band gets one set of three a day. It flips at 08:00 UTC for everyone, so nobody gets tomorrow’s early.</li>
+        <li>Your first run on each scenario after the flip is the one that counts. Grinding them beforehand just raises your own baseline, so it won’t help.</li>
+        <li>A round counts as above or below if you’re more than 1% off your baseline. If you’ve never played one, today’s run sets your baseline (○).</li>
+        <li>The share text and image don’t name the scenarios, so you can post them without spoiling it.</li>
+        <li>None of this touches your rating. If you’re signed in, a finished day goes on the board.</li>
       </ul>
     </details>`;
   }
@@ -209,7 +225,7 @@
     root.innerHTML = `${header()}
       ${bands()}
       ${proposal()}
-      ${!screen.hasFolder ? '<div class="dy-message">No stats folder yet. Choose it on the Play screen and the Daily reads your runs from it.</div>' : ''}
+      ${!screen.hasFolder ? '<div class="dy-message">No stats folder yet. Pick it on the Play screen and the Daily reads your runs from there.</div>' : ''}
       ${message ? `<div class="dy-message" role="alert">${e(message)}</div>` : ''}
       ${note ? `<div class="dy-note" role="status">${e(note)}</div>` : ''}
       <ol class="dy-lanes">${screen.rounds.map(lane).join('')}</ol>
@@ -232,7 +248,7 @@
     images[want] = { pending: true };
     const r = await bridge.shareCard('daily', want, 'preview').catch((err) => ({ ok: false, error: String(err?.message || err) }));
     if (imageKey !== key) return;
-    images[want] = r?.ok ? { png: r.png } : { error: r?.error || 'The image could not be drawn.' };
+    images[want] = r?.ok ? { png: r.png } : { error: r?.error || 'Couldn’t draw the image.' };
     if (layout === want) {
       const frame = root.querySelector('.dy-share-image');
       if (frame) frame.outerHTML = imagePanel();
@@ -269,7 +285,7 @@
     if (t.dataset.dyImage) {
       const r = await bridge.shareCard('daily', layout, t.dataset.dyImage).catch((err) => ({ ok: false, error: String(err?.message || err) }));
       note = r?.ok && r.copied ? 'Image copied.' : r?.ok && r.savedTo ? `Saved to ${r.savedTo}` : '';
-      message = r?.ok || r?.cancelled ? '' : (r?.error || 'That did not work.');
+      message = r?.ok || r?.cancelled ? '' : (r?.error || 'That didn’t work.');
       draw();
     }
   });

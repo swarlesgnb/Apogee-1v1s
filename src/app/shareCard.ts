@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { emblemFrom, readGhostTint, readTokens, sliceBadge, TOKEN_SHEETS, tokenCss, withFonts } from "../core/brand/clientSources.ts";
 import { darkPalette, type BrandPalette } from "../core/brand/palette.ts";
 import { anyCardSvg, mechanicHeadline } from "../core/brand/mechanicCards.ts";
+import { yearHeadline, type YearCardInput } from "../core/brand/yearCard.ts";
 import { FIT_TEXT_SCRIPT, headline, SHARE_CARD_SIZES, type CardLayout, type ShareCardInput } from "../core/brand/shareCard.ts";
 import {
   crownCardInput,
@@ -59,6 +60,8 @@ export interface ShareDeps {
    * answer from its own view); when absent, the last recordDaily() is used.
    */
   dailyRecord?: () => DailyRecord | null;
+  /** Last year as the coach read it (aimService.ts), or null with too little played. */
+  yearRecord?: () => Pick<YearCardInput, "picture" | "story"> | null;
   window: () => BrowserWindow | null;
   /** Where Save puts a card. Replaced by validate:share, which cannot click a dialog. */
   saveAs?: (defaultPath: string) => Promise<string | null>;
@@ -182,8 +185,8 @@ export class ShareCards {
 
   /** The card for a source, or why there is none. Built from main's records only. */
   input(source: "match" | "ghost"): ShareCardInput | { refused: string };
-  input(source: "match" | "ghost" | "daily" | "crown" | "flag" | "shadow"): AnyCardInput | { refused: string };
-  input(source: "match" | "ghost" | "daily" | "crown" | "flag" | "shadow"): AnyCardInput | { refused: string } {
+  input(source: "match" | "ghost" | "daily" | "crown" | "flag" | "shadow" | "year"): AnyCardInput | { refused: string };
+  input(source: "match" | "ghost" | "daily" | "crown" | "flag" | "shadow" | "year"): AnyCardInput | { refused: string } {
     const ctx = () => this.deps.context();
     switch (source) {
       case "match":
@@ -202,6 +205,11 @@ export class ShareCards {
         return this.mechanics.crown ? crownCardInput(this.mechanics.crown, ctx()) : { refused: "There is no crown result to share." };
       case "flag":
         return this.mechanics.flag ? flagCardInput(this.mechanics.flag, ctx()) : { refused: "None of your flags has been answered yet." };
+      case "year": {
+        const rec = this.deps.yearRecord?.();
+        if (!rec) return { refused: "Play a little more and your year can be drawn." };
+        return { kind: "year", player: ctx().playerName === "You" ? "" : ctx().playerName, ...rec, playedAt: null };
+      }
       case "shadow":
         return this.mechanics.shadow ? shadowCardInput(this.mechanics.shadow, ctx()) : { refused: "Play a Shadow match to share the placement." };
     }
@@ -249,7 +257,7 @@ export class ShareCards {
       const w = png.readUInt32BE(16);
       const h = png.readUInt32BE(20);
       if (w !== width || h !== height) throw new Error(`the card came out ${w}x${h}, not ${width}x${height}`);
-      return { png, width, height, texts: r.texts, input, fileName: shareFileName(input, isMechanicCard(input) ? mechanicHeadline(input) : headline(input)) };
+      return { png, width, height, texts: r.texts, input, fileName: shareFileName(input, input.kind === "year" ? yearHeadline(input) : isMechanicCard(input) ? mechanicHeadline(input) : headline(input)) };
     } finally {
       win.destroy();
     }

@@ -82,7 +82,8 @@ app.whenReady().then(async () => {
   assert.ok(await run(`document.querySelector('.cr-notice.dethroned p').textContent.startsWith('You lost the Precise Tracking Crown (Intermediate) to Kestrel after 3 defences')`), 'the dethroned notice reads as specified');
   assert.ok(await run(`!!document.querySelector('.cr-notice.dethroned [data-cr="challenge"]')`), 'the dethroned notice offers a challenge back');
   assert.equal(await run(`document.querySelector('.tab[data-screen="crowns"] .cr-badge').textContent`), '2', 'the tab carries the unread count');
-  assert.ok(await run(`(()=>{const t=document.querySelector('.tab[data-screen="crowns"]');const k=t.querySelector('.tab-key').getBoundingClientRect();const l=t.querySelector('.tab-label').getBoundingClientRect();return Math.abs((k.top+k.bottom)/2-(l.top+l.bottom)/2)<6;})()`), 'the badge leaves the shortcut key on the label line');
+  assert.ok(await run(`(()=>{const g=document.querySelector('.nav-group[data-hub="compete"]');const was=document.body.dataset.screen;openScreen('home');const c=getComputedStyle(g.querySelector('.nav-hub .tab-label'),'::after').content;openScreen(was);return c!=='none'})()`), 'a folded Compete still shows there is something new');
+  assert.ok(await run(`(()=>{const t=document.querySelector('.tab[data-screen="crowns"]');const k=t.querySelector('.cr-badge').getBoundingClientRect();const l=t.querySelector('.tab-label').getBoundingClientRect();return Math.abs((k.top+k.bottom)/2-(l.top+l.bottom)/2)<6;})()`), 'the badge sits on the label line');
   assert.ok(await run(`[...document.querySelectorAll('.cr-card')].every(c=>c.scrollWidth<=c.clientWidth+1)`), 'nothing overflows a card');
   assert.ok(await run(`[...document.querySelectorAll('.cr-card')].some(c=>/Again in/.test(c.textContent))`), 'a Crown on cooldown says when it opens');
   await run(`document.querySelector('.cr-card[data-key="Precise Tracking|1"] [data-cr="toggle"]').click();true`);

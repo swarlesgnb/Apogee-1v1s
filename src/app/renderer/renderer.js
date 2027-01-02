@@ -787,12 +787,12 @@ function tierMeaning(tier) {
 /* Discipline marks describe movement; they never decide the scenario pool. */
 const DISCIPLINES = {
   "Any": { key: "all", ink: "#d7fa52", cue: "Scenarios from all six categories", path: '<path d="M12 2 22 12 12 22 2 12ZM12 7v10M7 12h10"/>' },
-  "Static Clicking": { key: "static", ink: "#f3ca6c", cue: "Click stationary targets quickly and accurately.", path: '<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M12 7l5 5-5 5-5-5ZM12 10v4m-2-2h4"/>' },
-  "Dynamic Clicking": { key: "dynamic", ink: "#ff9dae", cue: "Time your shots on moving targets.", path: '<path d="M3 18C5 9 9 5 17 5M14 2l5 3-5 3M7 18l4-4 4 4-4 4ZM20 11v6"/>' },
-  "Precise Tracking": { key: "precise", ink: "#98e3ce", cue: "Keep your crosshair steady on the target.", path: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0ZM12 8v8m-4-4h8M12 2v3m0 14v3"/>' },
-  "Reactive Tracking": { key: "reactive", ink: "#a2bfff", cue: "Follow targets through sudden direction changes.", path: '<path d="M2 16l5-9 5 10 5-13 5 8M7 3v4m5 10v4M3 21h4m10 0h4"/>' },
-  "Speed Switching": { key: "speed", ink: "#d7fa52", cue: "Move quickly from one target to the next.", path: '<path d="M3 4h6v6H3Zm12 10h6v6h-6ZM11 4h7l3 3-3 3M13 20H6l-3-3 3-3M9 15l6-6"/>' },
-  "Evasive Switching": { key: "evasive", ink: "#cfb0f1", cue: "Finish each moving target before switching.", path: '<path d="M5 2l4 4-4 4-4-4Zm14 12l4 4-4 4-4-4ZM5 12c0 7 14-8 14 0M12 3l3 3-3 3"/>' },
+  "Static Clicking": { key: "static", ink: "#f3ca6c", cue: "Targets that sit still. Hit them fast.", path: '<path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M12 7l5 5-5 5-5-5ZM12 10v4m-2-2h4"/>' },
+  "Dynamic Clicking": { key: "dynamic", ink: "#ff9dae", cue: "Targets that move. One click each.", path: '<path d="M3 18C5 9 9 5 17 5M14 2l5 3-5 3M7 18l4-4 4 4-4 4ZM20 11v6"/>' },
+  "Precise Tracking": { key: "precise", ink: "#98e3ce", cue: "Smooth targets. Stay on them.", path: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0ZM12 8v8m-4-4h8M12 2v3m0 14v3"/>' },
+  "Reactive Tracking": { key: "reactive", ink: "#a2bfff", cue: "Targets that turn out of nowhere.", path: '<path d="M2 16l5-9 5 10 5-13 5 8M7 3v4m5 10v4M3 21h4m10 0h4"/>' },
+  "Speed Switching": { key: "speed", ink: "#d7fa52", cue: "Easy kills. Get to the next one fast.", path: '<path d="M3 4h6v6H3Zm12 10h6v6h-6ZM11 4h7l3 3-3 3M13 20H6l-3-3 3-3M9 15l6-6"/>' },
+  "Evasive Switching": { key: "evasive", ink: "#cfb0f1", cue: "Targets that dodge. Kill one, then move on.", path: '<path d="M5 2l4 4-4 4-4-4Zm14 12l4 4-4 4-4-4ZM5 12c0 7 14-8 14 0M12 3l3 3-3 3"/>' },
 };
 
 function disciplineOf(name) { return DISCIPLINES[name] || DISCIPLINES.Any; }
@@ -823,19 +823,7 @@ function paintQueueJourney(state) {
     else el.removeAttribute('aria-current');
   });
   if ($('queueSignal')) $('queueSignal').textContent = state === 'working'
-    ? 'Looking for an opponent' : state === 'held' ? 'Match ready · play in KovaaK’s' : 'Choose a category';
-}
-
-function renderCommandFocus(data) {
-  const host = $('commandFocus');
-  if (!host) return;
-  const category = data.categories.find(c => c.name === data.weakest);
-  host.hidden = !category;
-  if (!category) return;
-  $('commandFocusName').textContent = category.name;
-  $('commandFocusDetail').textContent = category.rankName
-    ? category.rankName + ' · your lowest category standing' : 'Unranked · build your first baseline';
-  $('commandFocusOpen').onclick = () => openScreen('profile');
+    ? 'Looking for an opponent' : state === 'held' ? 'Match ready · play in KovaaK’s' : 'Pick a category';
 }
 
 /**
@@ -1065,7 +1053,7 @@ function paintFolderFound() {
 function paintFolderReading() {
   if (current || !currentPath) return;
   $("emptyHead").textContent = "Reading your KovaaK's stats…";
-  $("emptyText").textContent = "Found the folder. A long history takes a few seconds to read the first time.";
+  $("emptyText").textContent = "Found the folder. If you've played a lot it takes a few seconds the first time.";
   $("emptyPath").textContent = currentPath;
   $("emptyPath").hidden = false;
   $("emptyHelp").hidden = true;
@@ -1077,7 +1065,7 @@ function paintFolderReading() {
 /** Not found: the button becomes the one thing to do, and the path is one click away. */
 function paintFolderMissing() {
   $("emptyHead").textContent = "Couldn't find your KovaaK's stats folder";
-  $("emptyText").textContent = "Choose it once and Apogee remembers it.";
+  $("emptyText").textContent = "Pick it once and you're set.";
   $("emptyPath").hidden = true;
   $("emptyHelp").hidden = false;
   const choose = $("emptyChoose");
@@ -1183,7 +1171,8 @@ function render(data) {
   // rings, the badge, the one tile on the pool screen that is an instruction. The
   // alternative is a brand accent sitting next to the rank colour and competing with
   // the one signal that means something here.
-  document.documentElement.style.setProperty("--accent", me.tier.color);
+  // Lifted enough to see: Lunar's own navy is invisible as a dot or a rule on this ground.
+  document.documentElement.style.setProperty("--accent", legibleOnDark(me.tier.color, 3.5));
 
   $("myBadge").innerHTML = badge(me.tier, "me");
   $("myTier").textContent = tierName;
@@ -1223,12 +1212,11 @@ function render(data) {
     (v) => "across " + Math.round(v) + " scenarios",
   );
   $("heroPlacement").textContent = data.player.benchmarkRank
-    ? "Provisional. Estimated from your " + data.benchmark.name + " scores (" +
-      num(data.player.benchmarkEnergy) + " season energy) until there is a live population."
+    ? "Just an estimate from your " + data.benchmark.name + " scores (" +
+      num(data.player.benchmarkEnergy) + " season energy) until more people are playing."
     : "Play any " + data.benchmark.name + " scenario to be placed.";
 
   renderClimb(data);
-  renderCommandFocus(data);
   prepareScrollRegions();
   renderCategories(data);
   renderPool(data);
@@ -1499,8 +1487,7 @@ function renderPool(data) {
     `Matches draw from <b>${esc(name)}</b>. You have history on only ` +
     `${measured} of ${total} scenarios` +
     `${short.length < relevant.length ? ` (short in ${esc(short.map((c) => c.category).join(", "))})` : ""}. ` +
-    `Rounds go to the higher score, so any of the others you are handed, you play cold. ` +
-    `A few runs on them first.`;
+    `If you get one of the others you’re playing it cold, so get a few runs in first.`;
 
   // "Those" were named only in the folded Scenario pool panel at the foot of the page, so
   // the sentence pointed at a list nobody could see from here.
@@ -1928,7 +1915,7 @@ function renderCategories(data) {
     b.style.setProperty('--discipline', d.ink);
     b.innerHTML = '<svg class="cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d.path + '</svg>' +
       '<span><span class="cat-name">' + esc(name === "Any" ? "All categories" : name) +
-      (name === data.weakest ? '<span class="cat-weak">Focus</span>' : '') +
+      (name === data.weakest ? '<span class="cat-weak">Lowest</span>' : '') +
       '</span><span class="cat-description">' + d.cue + '</span></span><span class="cat-check" aria-hidden="true"></span>';
     b.setAttribute("aria-label", name === data.weakest ? name + ", your weakest category" : name === "Any" ? "All categories" : name);
     b.setAttribute("aria-pressed", String(name === selectedCategory));
@@ -6061,7 +6048,7 @@ function playButton(scenario) {
         setTimeout(() => { play.textContent = prev; }, 3000);
       }
     } catch (error) {
-      showError("Could not open KovaaK’s. Try again, or copy the scenario name and open it in the game. " + (error?.message || ""));
+      showError("Couldn’t open KovaaK’s. Try again, or copy the scenario name and open it in the game. " + (error?.message || ""));
       play.textContent = prev;
     } finally {
       play.disabled = false;
@@ -6136,7 +6123,7 @@ function renderScenarioInstall() {
   btn.textContent = installed ? "Reinstall playlist · " + name : "Install playlist · " + name;
   const note = $('scPlaylistNote');
   note.hidden = btn.hidden;
-  note.textContent = 'Installs the full difficulty/category playlist. Search and Show filters do not change its contents.';
+  note.textContent = 'Installs the full difficulty/category playlist. Search and Show filters don’t change its contents.';
   btn.onclick = async () => {
     btn.disabled = true;
     try {
@@ -6144,7 +6131,7 @@ function renderScenarioInstall() {
       if (r && r.error) showError(r.error);
       else showNotice("“" + name + "” is in KovaaK's Playlists. If the game is open, restart it to load it.");
     } catch (error) {
-      showError('Could not install the playlist. ' + (error?.message || 'Try again.'));
+      showError('Couldn’t install the playlist. ' + (error?.message || 'Try again.'));
     } finally {
       btn.disabled = false;
       refreshPractice();
@@ -6289,7 +6276,7 @@ function renderScenarioRanks() {
   if (shown.length === 0) {
     body.innerHTML =
       '<tr><td colspan="9" class="empty">' +
-      (all.length === 0 ? "Season not loaded yet." : "No scenarios match these filters.") +
+      (all.length === 0 ? "Season not loaded yet." : "Nothing matches those filters.") +
       (all.length ? ' <button type="button" class="sc-reset-empty">Reset filters</button>' : '') + "</td></tr>";
     body.querySelector('.sc-reset-empty')?.addEventListener('click', resetScenarioView);
     return;
@@ -6627,7 +6614,7 @@ function renderSeasonView(data) {
     }
     poolHost.innerHTML =
       '<p class="rank-lede">' +
-      (HOST === "electron" ? "Reading your history…" : "The scenario pool is not available here.") +
+      (HOST === "electron" ? "Reading your history…" : "The scenario pool isn’t available here.") +
       "</p>";
     renderPlaylists();
     return;
@@ -7049,7 +7036,7 @@ function renderPlaylists() {
       lastWritten = { label: btn.dataset.label, band, at: Date.now() };
       renderPlaylists();
     } catch (error) {
-      showError('Could not install the playlist. ' + (error?.message || 'Try again.'));
+      showError('Couldn’t install the playlist. ' + (error?.message || 'Try again.'));
     } finally {
       delete btn.dataset.busy;
       btn.classList.remove("is-writing");
@@ -7105,7 +7092,7 @@ function renderPlaylists() {
     const n = every.filter((p) => installed.has(p.name)).length;
     const status = n === 0
       ? "None installed yet. A ticked mark means the playlist is already in KovaaK's."
-      : n + " of " + every.length + " installed. A ticked mark means it is already in KovaaK's.";
+      : n + " of " + every.length + " installed. A ticked mark means it’s already in KovaaK's.";
     legend.textContent = lastWritten && lastWritten.band === band
       ? "Wrote " + (lastWritten.label === "All bands" ? "every playlist" : lastWritten.label + " · " + (bands[band] || "")) +
         ". Restart KovaaK's to load it. " + status
@@ -7280,8 +7267,8 @@ function renderRanks(data) {
   // ---- Apogee ladder ----
   $("ladderNote").textContent = `${tiers.length} tiers · by population percentile`;
   $("ladderLede").textContent =
-    "Your position against all players. Tiers are population percentiles, so they " +
-    "stay stable as the player base grows.";
+    "Where you sit against everyone. Tiers are percentiles, so they won’t shift around " +
+    "as more people join.";
 
   const ladder = $("ladder");
   ladder.textContent = "";
@@ -7315,8 +7302,8 @@ function renderRanks(data) {
   const bench = data.benchmark;
   $("benchNote").textContent = `${bench.name} ${bench.difficulty}`;
   $("benchLede").textContent =
-    `Your ${bench.name} standing, from scores alone. Each band is ranked separately, ` +
-    "so you hold a rank in every band you've played. " +
+    `Your ${bench.name} rank, just from your scores. Each band is ranked on its own, ` +
+    "so you get a rank in every band you've played. " +
     // The overall energy ladder shares its eight names with the tier above it, so naming
     // it here showed two different ranks side by side. The energy is the useful part.
     (data.player.benchmarkRank
@@ -7481,7 +7468,7 @@ function renderRanks(data) {
         (climbing.nextRankIsNewScenario
           ? ' <span class="onscen">harder scenario than your current one</span>'
           : "")
-      : "Every scenario here is at its top rank.";
+      : "You've maxed out everything here.";
     // "Closest: 1 point on X" is advice; the button makes it one press from playing it.
     const go = climbing ? playButton(nextRankTarget(climbing)) : null;
     if (go) note.append(" ", go);
@@ -7507,7 +7494,7 @@ function renderRanks(data) {
   if (rows.length === 0) {
     body.innerHTML =
       '<tr><td colspan="6" style="color:var(--ink-dim)">' +
-      "Every scenario is at its highest rank for this difficulty.</td></tr>";
+      "You've maxed out every scenario at this difficulty.</td></tr>";
     return;
   }
 
@@ -7680,7 +7667,7 @@ function renderTodo(arriving) {
             play.textContent = "Opened";
           }
         } catch (error) {
-          showError('Could not open KovaaK’s. ' + (error?.message || 'Try again or open the scenario manually.'));
+          showError('Couldn’t open KovaaK’s. ' + (error?.message || 'Try again or open the scenario manually.'));
           play.textContent = prev;
         } finally {
           play.disabled = false;
@@ -7739,17 +7726,17 @@ let hasRealResult = false;
 
 /** Empty state for the result tab before any real match has been played. */
 function renderNoResultYet() {
-  renderDebrief([], "Your results appear after a completed match");
+  renderDebrief([], "Finish a match and it shows up here");
   $("verdictBig").textContent = "No matches yet";
   $("verdictBig").style.color = "var(--ink-mid)";
   $("verdictScores").textContent =
-    "Queue a category and play the 3 scenarios. Results show here.";
+    "Queue up, play the 3 scenarios, and see how it went here.";
   $("ratingMove").textContent = "";
   // Nothing has been played, so there are no rounds to score.
   if ($("scoreline")) $("scoreline").hidden = true;
   $("explain").textContent =
-    "Each round goes to the higher score, and you are matched with players near your " +
-    "rating. Win 2 of 3.";
+    "Higher score takes each round, win 2 of 3. You get matched with people near your " +
+    "rating.";
   settled($("roundsBody"));
   $("roundsBody").textContent = "";
   // A table of headers over no rows looked like a result that failed to load.
@@ -7764,7 +7751,7 @@ function renderNoResultYet() {
   if (box && go && !activeMatch) {
     box.hidden = false;
     $("rematchBtn").hidden = true;
-    $("rematchNote").textContent = "Your result lands here as soon as the third run is read.";
+    $("rematchNote").textContent = "Your result shows up here as soon as your third run is in.";
     go.hidden = false;
     go.disabled = false;
     go.textContent = "Go to the queue";
@@ -7906,7 +7893,7 @@ function renderRematch(settled) {
   // would send one duel for every match played this session.
   button.onclick = async () => {
     if (!current || !current.benchmark || !current.benchmark.matchPool) {
-      showError("The season pool has not loaded yet.");
+      showError("The season pool hasn’t loaded yet.");
       return;
     }
     const result = await onRowAction(button, "Sending\u2026", () =>
@@ -7924,6 +7911,8 @@ function renderSettled(s) {
   hasRealResult = true;
   renderDebrief(s.rounds || [], s.tournament ? 'Tournament set · ranked rating unchanged' : s.verdict === 'void' ? 'Voided set · no rating change' : s.seeding || s.verdict == null ? 'Recorded set · no opponent result' : 'Settled match · server result');
   renderRematch(s);
+  // Lifted into Node by tools/validatePresentation.mjs, where there is no window.
+  if (typeof window !== 'undefined') window.ApogeeCoach?.debrief(s.rounds || []);
 
   // A seeding match has no opponent and therefore no verdict. Without this it fell
   // through to the losing branch and announced DEFEAT in red over three runs that beat
@@ -7946,7 +7935,7 @@ function renderSettled(s) {
     ? (Number.isFinite(s.yourMatchScore) ? pct(s.yourMatchScore) : "unavailable") + " against your own baselines · " +
       (s.tournament ? s.tournament.label + ", they answer next" : "no opponent yet")
     : isVoid
-      ? (s.voidReason || "match could not be settled")
+      ? (s.voidReason || "match couldn’t be settled")
       : s.roundTally
         ? `${s.roundTally.won}–${s.roundTally.lost} on rounds` +
           (s.roundTally.tied > 0 ? `, ${s.roundTally.tied} tied` : "") +
@@ -8105,37 +8094,6 @@ function renderCoverage(data) {
 }
 
 function renderProfile(data) {
-  // With nothing played there is no weakest category, only an unplayed one.
-  const played = data.categories.filter((c) => c.energy > 0);
-  $("weakNote").textContent = played.length < 2
-    ? "Not enough runs yet to compare categories"
-    : data.weakest + " is your weakest category";
-
-  const maxEnergy = Math.max.apply(null, data.categories.map((c) => c.energy));
-  const wmap = $("wmap");
-  wmap.textContent = "";
-
-  data.categories.forEach((cat) => {
-    // Flat, not a gradient fading up from 25% alpha.
-    //
-    // The bar is a measurement - this category's energy against the strongest one - and
-    // a bar that is dark at the start and full at the end reads as though the left half
-    // counts for less than the right half. It does not. The three of these were also the
-    // only gradients left in the client, and being written as an inline style is the
-    // reason `npm run audit:look` never saw them.
-    const ink = legibleOnDark(rankColor(data, cat.rankName, cat), RANK_TEXT_CONTRAST);
-    const row = document.createElement("div");
-    row.className = "wrow";
-    row.innerHTML =
-      '<div class="lbl"><svg class="discipline-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">' + disciplineOf(cat.name).path + '</svg><span>' + esc(cat.name) + "</span></div>" +
-      '<div class="wtrack"><div class="wfill" style="width:' +
-        ((cat.energy / maxEnergy) * 100).toFixed(1) +
-        "%;background:" + esc(ink) + '"></div></div>' +
-      '<div class="wval"><span class="wenergy">' + num(cat.energy) + '</span>' +
-        '<span style="color:' + esc(ink) + '">' + esc(cat.rankName || "—") + "</span></div>";
-    wmap.append(row);
-  });
-
   const body = $("scenBody");
   settled(body);
   body.textContent = "";
@@ -8301,7 +8259,7 @@ function questCard(q, board) {
           // Success arrives as a new quest board.
           if (r && r.error) { showError(r.error); btn.disabled = false; }
         } catch (error) {
-          showError('Could not reroll the quest. ' + (error?.message || 'Try again.'));
+          showError('Couldn’t reroll the quest. ' + (error?.message || 'Try again.'));
           btn.disabled = false;
         }
       });
@@ -8342,7 +8300,7 @@ function renderQuests(data) {
 
   if (week) {
     if (board.weekly) week.append(questCard(board.weekly, board));
-    else week.innerHTML = '<p class="rank-lede">No weekly quest yet. It is issued with your first run of the week.</p>';
+    else week.innerHTML = '<p class="rank-lede">No weekly quest yet. You get one with your first run of the week.</p>';
   }
   if ($("questWeekNote")) {
     $("questWeekNote").textContent = board.weekEnds
@@ -8513,7 +8471,7 @@ function refreshEligibility() {
     // failed check leaves the button asserting something untrue, which is worth saying
     // out loud. Called on boot, on sign-in and when a match ends - never on a timer, so
     // this cannot become a stream of banners.
-    reportFailure("Could not check whether you can queue", err);
+    reportFailure("Couldn’t check whether you can queue", err);
   });
 }
 
@@ -8711,7 +8669,7 @@ function showRunToast(run) {
     }
   });
   if (changed) renderTodo();
-  $('toastNote').textContent = run.localPersonalBest ? 'Local personal best · previous ' + num(run.localPersonalBest.previous) : 'Run detected locally';
+  $('toastNote').textContent = run.localPersonalBest ? 'New PB · was ' + num(run.localPersonalBest.previous) : 'Got your run';
   $('toast').classList.toggle('personal-best', Boolean(run.localPersonalBest));
 }
 
@@ -8872,7 +8830,7 @@ function renderApexBoard() {
     const mine =
       apexBoard.you && apexBoard.you.rank
         ? "you are #" + num(apexBoard.you.rank) + " of " + num(apexBoard.population)
-        : "you are not on this board yet";
+        : "you aren’t on this board yet";
     // The refresh runs before the read and is allowed to fail - a rate limit is the
     // likely cause and the board is still worth showing. Saying so beats letting a
     // standing that did not update look like one that did.
@@ -9661,12 +9619,16 @@ function restoreScreen() {
 }
 
 /** Screens that work before any stats are read. */
-const STANDALONE_SCREENS = new Set(["home", "scenarios", "mixtape", "expedition"]);
+const STANDALONE_SCREENS = new Set(["home", "scenarios", "mixtape", "expedition", "theory"]);
 // The scenario pool exists before the first personal score does.
 $('app').before($('screen-scenarios'));
+// So does the theory: it is worth reading before there is anything to measure.
+$('app').before($('screen-theory'));
 /** Set while a locked tab sends the player back to the folder card, which is behind Queue. */
 let showingFolderCard = false;
 const screenScroll = new Map();
+/** The screen last used in each group of the rail. */
+const hubScreens = new Map();
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.id ||= "nav-" + tab.dataset.screen;
@@ -9733,6 +9695,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
     // The orb field reads this to decide how far to lift on this screen. Set here
     // rather than in each caller because every route into a tab goes through .click().
     document.body.dataset.screen = tab.dataset.screen;
+    foldNav();
     scroll.scrollTop = screenScroll.get(tab.dataset.screen) || 0;
     rememberScreen(tab.dataset.screen);
     // Drawn on the way in rather than at boot: the editors are cheap to build and stale
@@ -9770,20 +9733,50 @@ restoreScreen();
  * everything after it, and a tooltip that lies is worse than none.
  */
 function numberTabs() {
-  const tabs = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden);
-  tabs.forEach((tab, i) => {
-    const label = tab.querySelector(".tab-label");
-    const name = label ? label.textContent : "";
-    tab.setAttribute("aria-label", name);
-    const key = i < 9 ? String(i + 1) : "";
-
-    const cap = tab.querySelector(".tab-key");
-    if (cap) cap.textContent = key;
-
-    tab.title = key ? name + " · press " + key : name;
+  document.querySelectorAll(".tab, .nav-hub").forEach((el) => {
+    const name = el.querySelector(".tab-label")?.textContent || "";
+    el.setAttribute("aria-label", name);
+    el.title = name;
+    const cap = el.querySelector(".tab-key");
+    if (cap) cap.textContent = "";
+  });
+  navStops().slice(0, 9).forEach((el, i) => {
+    const cap = el.querySelector(".tab-key");
+    if (cap) cap.textContent = String(i + 1);
+    el.title += " · press " + (i + 1);
   });
 }
 
+/** What the rail shows when every group is folded, in order: single screens and groups. */
+function navStops() {
+  return [...document.querySelectorAll(".nav > .tab, .nav > .nav-group > .nav-hub")].filter((el) => !el.hidden);
+}
+
+/**
+ * The rail holds five places, not fifteen. Three of them are groups, and only the one the
+ * player is in is unfolded. Opening a group goes straight to the screen last used in it,
+ * so a folded group is never an extra click on the way to somewhere.
+ */
+function foldNav() {
+  const here = document.querySelector('.tab[aria-selected="true"]');
+  // A rank's band page has no place of its own on the rail; it belongs to Ranks.
+  const home = here?.dataset.screen === "band" ? document.querySelector('.tab[data-screen="ranks"]') : here;
+  document.querySelectorAll(".nav-group").forEach((group) => {
+    const open = group.contains(home);
+    group.classList.toggle("open", open);
+    group.querySelector(".nav-hub").setAttribute("aria-expanded", String(open));
+    if (open) hubScreens.set(group.dataset.hub, home.dataset.screen);
+  });
+}
+document.querySelectorAll(".nav-hub").forEach((hub) => {
+  hub.addEventListener("click", () => {
+    const group = hub.closest(".nav-group");
+    const last = hubScreens.get(group.dataset.hub);
+    const tab = [...group.querySelectorAll(".tab")].find((t) => t.dataset.screen === last) || group.querySelector(".tab");
+    tab.click();
+  });
+});
+foldNav();
 numberTabs();
 
 /**
@@ -9828,11 +9821,14 @@ document.addEventListener("keydown", (e) => {
   if (modal && !modal.hidden) return;
   if (document.querySelector('dialog[open]')) return;
 
-  const tabs = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden);
+  // The arrows walk what can be seen: a folded group is passed over as one stop.
+  const tabs = [...document.querySelectorAll(".nav .tab, .nav .nav-hub")]
+    .filter((tab) => !tab.hidden && tab.getClientRects().length &&
+      !(tab.classList.contains("nav-hub") && tab.getAttribute("aria-expanded") === "true"));
   if (tabs.length === 0) return;
 
   if (/^[1-9]$/.test(e.key)) {
-    const tab = tabs[Number(e.key) - 1];
+    const tab = navStops()[Number(e.key) - 1];
     if (tab) {
       tab.click();
       e.preventDefault();
@@ -9844,11 +9840,11 @@ document.addEventListener("keydown", (e) => {
   // right stay wired for anyone who learned them when the tabs were a strip.
   if (target?.closest(".nav") && (e.key === "ArrowLeft" || e.key === "ArrowRight" ||
       e.key === "ArrowUp" || e.key === "ArrowDown")) {
-    const here = tabs.indexOf(target.closest(".tab"));
+    const here = tabs.indexOf(target.closest(".tab, .nav-hub"));
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
     const next = tabs[(Math.max(0, here) + step + tabs.length) % tabs.length];
     next.click();
-    next.focus();
+    (next.classList.contains("nav-hub") ? document.querySelector('.tab[aria-selected="true"]') : next)?.focus();
     e.preventDefault();
   }
   if (target?.closest('.nav') && (e.key === 'Home' || e.key === 'End')) {
@@ -9961,7 +9957,7 @@ function showRealMatch(match, data) {
         : match.planting
           ? "fresh scenarios: everyone else offered ones you just played"
           : match.poolSize === 0
-            ? "you are first in this category"
+            ? "you’re first in this category"
             : `${match.poolSize} in the pool, none with 3 scenarios you haven't faced`;
 
     // No odds to show against nobody, and a half-filled bar would imply a coin flip.
@@ -10144,9 +10140,9 @@ function renderSession(session, configured) {
   const panel = $("signedIn");
   if (!btn || !panel) return;
 
-  // The header holds the sign-in control, so it has to be visible before there is any
-  // snapshot to show. Otherwise a new user with no stats yet has nothing to click.
-  $("whoami").hidden = false;
+  // Rank, streak and level all come from runs. With none yet this was an empty bordered
+  // box above the sign-in button, which sits outside it and is always there.
+  $("whoami").hidden = !current;
 
   signedIn = Boolean(session);
   renderSetup();
@@ -10842,7 +10838,7 @@ function incomingRow(duel) {
   // than one that says why it is off.
   if (!duel.ready) {
     accept.disabled = true;
-    accept.title = "They have not finished playing this one yet";
+    accept.title = "They haven’t finished playing this one yet";
   } else if (activeMatch) {
     accept.disabled = true;
     accept.title = "Finish or abandon your current match first";
@@ -10977,7 +10973,7 @@ function rosterRow(person, isFriend) {
   // A question mark rather than a hidden number: a rating that has not settled is still
   // the best guess anybody has, and hiding it says less than marking it.
   rating.textContent = person.provisional ? person.rating + "?" : String(person.rating);
-  rating.title = person.provisional ? "Their rating has not settled yet" : "Their rating";
+  rating.title = person.provisional ? "Their rating hasn’t settled yet" : "Their rating";
 
   const send = document.createElement("button");
   send.type = "button";
@@ -10991,7 +10987,7 @@ function rosterRow(person, isFriend) {
       return;
     }
     if (!current || !current.benchmark || !current.benchmark.matchPool) {
-      showError("The season pool has not loaded yet.");
+      showError("The season pool hasn’t loaded yet.");
       return;
     }
     const result = await onRowAction(send, "\u2026", () =>
@@ -11172,7 +11168,7 @@ function renderTournaments(list) {
 
   if (!list) {
     const empty = HOST === "electron" && signedIn
-      ? tnEmpty("Couldn't load tournaments", "The server did not answer. They reload on their own while this screen is open.")
+      ? tnEmpty("Couldn't load tournaments", "The server didn’t answer. They reload on their own while this screen is open.")
       : tnEmpty(HOST === "electron" ? "Sign in to play" : "Loading", "Sign in to see and join tournaments.");
     // "Sign in to play" with nothing to press, and the only sign-in button at the foot of
     // the rail. The same button, so the two cannot behave differently.
@@ -11222,7 +11218,7 @@ function tnCard(t) {
   meta.append(
     tnEl("span", null, t.category + " · " + t.windowName),
     tnEl("span", null, t.groupCount + " groups of " + t.groupSize),
-    tnEl("span", null, t.hostedByYou ? "You are hosting" : "Hosted by " + t.hostName),
+    tnEl("span", null, t.hostedByYou ? "You’re hosting" : "Hosted by " + t.hostName),
   );
   if (t.championName) meta.append(tnEl("span", null, "Won by " + t.championName));
   card.append(meta);
@@ -11341,7 +11337,7 @@ function tnHostPanel() {
     }
     const pool = current && current.benchmark && current.benchmark.matchPool;
     if (!pool) {
-      showError("The season pool has not loaded yet.");
+      showError("The season pool hasn’t loaded yet.");
       return;
     }
     if (!tnForm.name.trim()) {
@@ -11568,7 +11564,7 @@ function tnHero(view, nameOf) {
     "Top " + view.config.qualifiers + " go through",
     view.playoffSpots + "-player bracket",
     view.config.seeding === "seeded" ? "Seeded by rating" : "Random draw",
-    view.host.you ? "You are hosting" : "Hosted by " + view.host.name,
+    view.host.you ? "You’re hosting" : "Hosted by " + view.host.name,
   ].forEach((t) => tags.append(tnEl("span", null, t)));
   left.append(tags);
 
@@ -11642,7 +11638,7 @@ function tnNextPanel(view, nameOf) {
       right.append(tnButton("Enter", "primary", (e) =>
         tnAct(e.currentTarget, "Entering…", () => api.joinTournament(view.id))));
     } else if (!view.you.checkedIn) {
-      left.append(tnEl("div", "tn-vs", "You are entered."));
+      left.append(tnEl("div", "tn-vs", "You’re entered."));
       left.append(tnEl("p", null,
         "Check in to confirm. Players not checked in at the start are left out of the draw."));
       right.append(
@@ -11652,7 +11648,7 @@ function tnNextPanel(view, nameOf) {
           tnAct(e.currentTarget, "…", () => api.leaveTournament(view.id))),
       );
     } else {
-      left.append(tnEl("div", "tn-vs", "You are checked in."));
+      left.append(tnEl("div", "tn-vs", "You’re checked in."));
       left.append(tnEl("p", null, taken + " The groups are drawn when the host starts it."));
       right.append(
         tnButton("Check out", "quiet", (e) =>
@@ -11927,7 +11923,7 @@ function tnBracket(view, nameOf) {
   out.style.gap = "12px";
   if (!view.fixtures.some((f) => f.stage === "playoff")) {
     out.append(tnEl("p", "tn-note",
-      "Filled in once every group fixture is decided. Players from the same group cannot meet again before the final."));
+      "Filled in once every group fixture is decided. Players from the same group can’t meet again before the final."));
   }
   out.append(wrap);
   return out;
@@ -11992,7 +11988,7 @@ function tnRules(view) {
     ["Points",
       "Win 3, draw 1, loss 0. Level on points goes to the results between the players who are level, then wins, then seed, and the table marks it when the seed decided. Raw scores never decide anything."],
     ["Replays",
-      "A void match is played again at either stage. In the bracket a draw is played again too; in a group it stands. Abandoning your answer forfeits the fixture, and abandoning a first leg means it is played again."],
+      "A void match is played again at either stage. In the bracket a draw is played again too; in a group it stands. Abandoning your answer forfeits the fixture, and abandoning a first leg means it’s played again."],
     ["Fair play",
       "Runs are verified the same way as ranked runs. A rejected run voids the match, and the fixture is replayed."],
     ["Unrated",
@@ -12113,7 +12109,7 @@ async function lbLoad() {
   if (ticket !== lbState.loading) return;
 
   if (!page || page.error) {
-    note.textContent = page?.error || "The leaderboard could not be loaded.";
+    note.textContent = page?.error || "The leaderboard couldn’t be loaded.";
     body.textContent = "";
     return;
   }
@@ -12255,10 +12251,10 @@ if (HOST === "electron") {
 
   $("btnRescan").addEventListener("click", async () => {
     const button = $('btnRescan'); button.disabled = true;
-    try { await api.rescan(); } catch (error) { showError('Could not rescan your stats. ' + (error?.message || 'Try again.')); }
+    try { await api.rescan(); } catch (error) { showError('Couldn’t rescan your stats. ' + (error?.message || 'Try again.')); }
     finally { button.disabled = false; }
   });
-  $("btnOpen").addEventListener("click", () => { void api.openStatsFolder().catch(error => showError('Could not open your stats folder. ' + (error?.message || ''))); });
+  $("btnOpen").addEventListener("click", () => { void api.openStatsFolder().catch(error => showError('Couldn’t open your stats folder. ' + (error?.message || ''))); });
   const choose = async () => {
     const button = $('btnChoose'); if (button.disabled) return;
     button.disabled = true;
@@ -12270,7 +12266,7 @@ if (HOST === "electron") {
         setStatus("scanning", "Scanning\u2026", currentPath);
         refreshPractice();
       }
-    } catch (error) { showError('Could not choose your stats folder. ' + (error?.message || 'Try again.')); }
+    } catch (error) { showError('Couldn’t choose your stats folder. ' + (error?.message || 'Try again.')); }
     finally { button.disabled = false; }
   };
   $("btnChoose").addEventListener("click", choose);
@@ -12281,7 +12277,7 @@ if (HOST === "electron") {
     try {
       const result = await api.signIn();
       if (result && result.error) showError(result.error);
-    } catch (error) { showError('Could not start Steam sign-in. ' + (error?.message || 'Try again.')); }
+    } catch (error) { showError('Couldn’t start Steam sign-in. ' + (error?.message || 'Try again.')); }
     finally { button.disabled = false; }
   });
 
@@ -12429,7 +12425,7 @@ if (HOST === "electron") {
     } else if (p.status === "settle-failed") {
       // The runs are in and only the result is missing. Main retries on its own; the
       // button is for a player who would rather not wait for it.
-      $("matchHint").textContent = "Your runs are in, but the result could not be fetched. " +
+      $("matchHint").textContent = "Your runs are in, but the result couldn’t be fetched. " +
         (p.retrying ? "Retrying\u2026 " : "") + p.message;
       const retry = $("cancelMatchBtn");
       retry.disabled = false;
@@ -12438,7 +12434,7 @@ if (HOST === "electron") {
     } else if (p.status === "failed") {
       const s = pendingScenarios.find(x => x.id === p.scenarioId);
       if (s) { s.uploading = false; s.failed = true; s.done = false; renderTodo(); }
-      showError(`Could not submit that run: ${p.message} Play it again to count it.`);
+      showError(`Couldn’t submit that run: ${p.message} Play it again to count it.`);
     } else if (p.status === "already-submitted") {
       $("matchHint").textContent = p.message;
     }
@@ -12487,7 +12483,7 @@ if (HOST === "electron") {
       if (result && result.error) {
         btn.disabled = false;
         btn.textContent = "Get result";
-        $("matchHint").textContent = "Your runs are in, but the result could not be fetched. " + result.error;
+        $("matchHint").textContent = "Your runs are in, but the result couldn’t be fetched. " + result.error;
       } else {
         delete btn.dataset.settle;
       }
@@ -12570,7 +12566,7 @@ if (HOST === "electron") {
       // playlist is on disk and not in the menu, and telling someone to go find it
       // there is telling them to go look for something that is not going to be there.
       $("matchHint").textContent = !result.launched
-        ? `Playlist "${result.playlistName}" is ready, but Steam did not start the game. ` +
+        ? `Playlist "${result.playlistName}" is ready, but Steam didn’t start the game. ` +
           "Launch KovaaK's yourself, or use the Play buttons above."
         : result.jumpedTo
           ? `Opening ${result.jumpedTo}. Use the Play buttons for the other two, ` +
@@ -12829,7 +12825,7 @@ if (HOST === "electron") {
       } else if (!state.scanning) paintFolderFound();
       else paintFolderReading();
     }
-  }).catch(error => showError('Could not load the app. Reopen Apogee to try again. ' + (error?.message || '')));
+  }).catch(error => showError('Couldn’t load the app. Reopen Apogee to try again. ' + (error?.message || '')));
 } else {
   // Static preview: the snapshot is inlined, and neither folder controls nor sign-in
   // apply without a main process behind them.
@@ -12950,17 +12946,19 @@ function mountArcadeCommand() {
   if (!dialog || !input || !list) return;
   let opener = null;
   const descriptions = {
-    home: 'Start practice, resume a session, or find a drill.',
-    mixtape: 'Mixtape: build a short practice session.',
-    ghost: 'Race a saved score on the same scenarios.',
-    expedition: 'Solo challenges and unlockable rewards.',
-    leaderboards: 'Compare scores and ladder standings.',
-    queue: 'Queue a ranked match.', seasonview: 'Season benchmarks and your next rank.',
-    tournaments: 'Groups, brackets and fixtures.', result: 'Rounds and rating change from your last match.',
-    crowns: 'Hold a Crown per category and band, or race a friend now.',
-    profile: 'Category strengths and weak spots.', quests: 'Current quests.',
+    home: 'What to play next.',
+    theory: 'How each kind of aim works.',
+    mixtape: 'Mixtape. Make a set and play it through.',
+    ghost: 'Race your old scores.',
+    expedition: 'Solo runs, with ships to unlock.',
+    leaderboards: 'Who’s on top.',
+    queue: 'Ranked 1v1s.', seasonview: 'Your season ranks and what’s next.',
+    tournaments: 'Groups and brackets.', result: 'How your last match went.',
+    crowns: 'Take a Crown and hold it, or race a friend.',
+    daily: 'Today’s three scenarios.',
+    profile: 'Your skills, your habits and your warm-up.', quests: 'What you can finish today.',
     scenarios: 'Search every scenario.', ranks: 'Rank thresholds and where you sit.',
-    consistency: 'How steady your recent scores are.', admin: 'Local appearance and app settings.',
+    consistency: 'How much your scores jump around.', admin: 'Colors and app settings.',
     season: 'Manage the season definition.'
   };
   function renderRoutes() {

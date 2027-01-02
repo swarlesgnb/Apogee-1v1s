@@ -32,7 +32,7 @@
       <div>
         <div class="mode-tag">Compete · Unrated</div>
         <h1>Crowns</h1>
-        <p>One Crown for each category and band. Play its three scenarios; win more of the three rounds than the holder, raw score against raw score, and it is yours until somebody out-rounds you. Nothing is rated.</p>
+        <p>There’s one Crown for every category and band. Play its three scenarios and win more rounds than whoever’s holding it, raw score vs raw score, and it’s yours until someone takes it back. Unrated.</p>
       </div>
       <svg class="cr-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5h16L21 7l-5 4.2L12 4.5 8 11.2 3 7Z"/><path d="M4 20.5h16"/></svg>
     </div>
@@ -123,18 +123,18 @@
       <div class="cr-holder" title="${e(c.holder?.name || 'Vacant')}">${held ? e(c.holder.name) + (c.holder.you ? ' (you)' : '') : 'Vacant'}</div>
       ${held
         ? `${c.holder.you
-             ? `<div class="cr-bar rounds"><b>Your ${c.rounds}</b><span>scores are the bar</span></div>`
-             : `<div class="cr-bar rounds" title="${e(c.toTake || '')}"><b>Out-round</b><span>${c.rounds} sealed scores</span></div>`}
+             ? `<div class="cr-bar rounds"><b>Your ${c.rounds}</b><span>scores are the ones to beat</span></div>`
+             : `<div class="cr-bar rounds" title="${e(c.toTake || '')}"><b>Beat</b><span>${c.rounds} sealed scores</span></div>`}
            <div class="cr-meta"><strong>${e(span(now() - Date.parse(c.heldSince)))}</strong> held · <strong>${c.defences}</strong> defence${c.defences === 1 ? '' : 's'}<br>
-             <span class="cr-pill ${c.tier === 'verified' ? 'verified' : ''}" title="The weakest verification tier among the holder's three runs">${c.tier === 'verified' ? 'Verified' : 'Consistent'}</span>
+             <span class="cr-pill ${c.tier === 'verified' ? 'verified' : ''}" title="The least verified of the holder’s three runs">${c.tier === 'verified' ? 'Verified' : 'Consistent'}</span>
              ${ends != null && ends > 0 ? ` · lapses in ${e(span(ends))}` : ''}</div>`
-        : `<div class="cr-meta">${c.scenarios ? 'Three drawn for this cycle. The first qualifying run set to settle takes it.' : 'Nothing drawn yet. The first claim draws its three.'}</div>`}
+        : `<div class="cr-meta">${c.scenarios ? 'The three are picked. First person to finish a set that counts gets it.' : 'Nothing picked yet. The first claim picks the three.'}</div>`}
       ${actionButton(c)}
       <button type="button" class="cr-more" data-cr="toggle" aria-expanded="${detail}">${detail ? 'Less' : 'Scenarios and history'}</button>
       ${detail ? `<div class="cr-detail">
         ${c.toTake ? `<span class="k">To take it</span><span>${e(c.toTake)}</span>` : ''}
         <span class="k">Scenarios</span>
-        ${c.scenarios ? `<ol>${c.scenarios.map((s) => `<li>${e(s)}</li>`).join('')}</ol>` : '<span>Drawn by the first claim.</span>'}
+        ${c.scenarios ? `<ol>${c.scenarios.map((s) => `<li>${e(s)}</li>`).join('')}</ol>` : '<span>Picked by the first claim.</span>'}
         <span class="k">Previous holders</span>
         ${history ? `<ul>${history}</ul>` : '<span>None yet.</span>'}
       </div>` : ''}
@@ -143,11 +143,11 @@
 
   function renderBoard() {
     if (error && !board) {
-      els.board.innerHTML = `<div class="cr-empty"><strong>Crowns are not available</strong>${e(error)}</div>`;
+      els.board.innerHTML = `<div class="cr-empty"><strong>Can’t get the Crowns</strong>${e(error)}</div>`;
       return;
     }
     if (!board) {
-      els.board.innerHTML = `<div class="cr-empty"><strong>Loading the Crowns</strong>Reading who holds what.</div>`;
+      els.board.innerHTML = `<div class="cr-empty"><strong>Loading the Crowns</strong>Checking who’s holding what.</div>`;
       return;
     }
     const bands = board.bands || [];
@@ -164,7 +164,7 @@
       <p class="cr-rules"><b>${held} of ${board.crowns.length}</b> Crowns held${board.holding ? `, <b>${board.holding}</b> by you` : ''}.
         A challenger takes a Crown by winning more of the three rounds than the holder, raw score against raw score; a tie on rounds is a defence.
         The holder's scores stay sealed until your run on each scenario lands. Every run must be Verified or Consistent.
-        One challenge per Crown every ${e(board.rules.cooldownHours)} hours. A reign lasts at most ${e(board.rules.reignCapDays)} days, then the Crown falls vacant on three new scenarios.</p>`;
+        One challenge per Crown every ${e(board.rules.cooldownHours)} hours. You can hold one for up to ${e(board.rules.reignCapDays)} days, then it opens back up with three new scenarios.</p>`;
   }
 
   function render() {
@@ -220,7 +220,7 @@
       const m = result.match;
       say(m.crown?.claim
         ? `Claiming the ${m.crown.name}. Play the three on the Play screen; the first qualifying run set to settle takes it.`
-        : `Challenging ${m.crown?.holderName || 'the holder'} for the ${m.crown?.name || 'Crown'}. Win more of the ${m.crown?.rounds || 3} rounds than they did, raw score against raw score; each of their scores opens when your run on it lands.`);
+        : `Challenging ${m.crown?.holderName || 'the holder'} for the ${m.crown?.name || 'Crown'}. Win more of the ${m.crown?.rounds || 3} rounds than they did, raw score vs raw score. You see each of their scores once you finish your run on it.`);
       if (typeof window.openScreen === 'function') window.openScreen('queue');
     } finally {
       busy = null;

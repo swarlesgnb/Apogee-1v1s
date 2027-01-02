@@ -41,7 +41,7 @@
       <ul class="sl-lines">${(p.lines || []).map((l) => `<li>${e(l)}</li>`).join('')}</ul>
       ${checking ? '<p class="sl-wait">Looking the code up…</p>' : ''}
       ${p.error ? `<p class="sl-error" role="alert">${e(p.error)}</p>` : ''}
-      <p class="sl-fine">Opened from a link. Nothing happens unless you confirm.</p>
+      <p class="sl-fine">This came from a link. Nothing happens unless you say so.</p>
       <div class="sl-actions">
         ${p.state === 'signed-out' ? '<button type="button" class="sl-primary" data-sl="signin">Sign in with Steam</button>' : ''}
         ${p.confirm ? `<button type="button" class="sl-primary" data-sl="confirm" ${working ? 'disabled' : ''}>${working ? 'Working…' : e(p.confirm)}</button>` : ''}
@@ -92,7 +92,7 @@
         drawPrompt();
         if (r.navigate) tab(r.navigate)?.click();
       } else if (proposal && proposal.id === id) {
-        proposal = { ...proposal, error: r?.error || 'That did not work.' };
+        proposal = { ...proposal, error: r?.error || 'That didn’t work.' };
         drawPrompt();
       }
     }
@@ -145,8 +145,8 @@
     discordBox.checked = !!s.discord;
     discordBox.disabled = !s.discordAvailable;
     discordNote.textContent = !s.discordAvailable
-      ? 'This build has no Discord application id, so Discord presence is off. See SETUP.md.'
-      : 'Off by default. Discord friends see what you are playing (a ranked match, a ghost race, the Daily), its category or daily number, and for how long. Never a score, rating or opponent.';
+      ? 'This build isn’t set up for Discord, so this is off. See SETUP.md.'
+      : 'Off by default. Your Discord friends see what you’re playing (ranked, a ghost race, the Daily), the category or daily number, and for how long. Never your score, rating or opponent.';
   }
   bridge.socialSettings?.().then(drawSettings).catch(() => {});
   discordBox.addEventListener('change', async () => {
@@ -157,7 +157,7 @@
     const input = menu.querySelector('#slPaste');
     const msg = menu.querySelector('.sl-paste-msg');
     const r = await bridge.linkAction({ type: 'paste', text: input.value }).catch((err) => ({ ok: false, error: String(err?.message || err) }));
-    msg.textContent = r?.ok ? '' : (r?.error || 'That link could not be opened.');
+    msg.textContent = r?.ok ? '' : (r?.error || 'Couldn’t open that link.');
     if (r?.ok) {
       input.value = '';
       menu.open = false;
@@ -185,7 +185,7 @@
     if (!category || !categories.includes(category)) category = categories[0] || null;
     panel.innerHTML = `<div class="phead"><h2>Open challenge</h2><span class="note">unrated · anyone with the link</span></div>
       <div class="pbody">
-        <p class="sl-lede">Play three in a category, then post the link anywhere. Anyone who has it can answer, and each answer is its own match against your three. Unrated both ways, because a public link can be answered by anybody's second account.</p>
+        <p class="sl-lede">Play three in a category, then post the link wherever. Anyone who has it can take you on, and each one is its own match against your three. Unrated for both of you, since anyone could answer on an alt.</p>
         <div class="cats sl-cats">${categories.map((c) => `<button type="button" class="cat" data-sl-cat="${e(c)}" aria-pressed="${c === category}">${e(c)}</button>`).join('')}</div>
         <div class="sl-open-actions">
           <button type="button" class="sl-go" data-sl-do="create" ${busy || !category ? 'disabled' : ''}>Post an open challenge</button>
@@ -198,7 +198,7 @@
   function row(c) {
     const results = c.answers
       ? `${c.answers} answered · ${c.youBeat} you beat · ${c.beatYou} beat you${c.drawn ? ` · ${c.drawn} drawn` : ''}`
-      : c.played ? 'No answers yet' : 'Play your three first; nobody can answer until you have';
+      : c.played ? 'No answers yet' : 'Play your three first, nobody can answer until you have';
     const open = c.status === 'open';
     return `<li class="sl-mine-row">
       <div><b>${e(c.code)}</b> <span>${e(c.category)} · ${e(c.band)} · ${e(open ? 'open' : c.status)}</span><small>${e(results)}</small></div>
@@ -229,19 +229,19 @@
         status = `Posted as ${posted.code}. Play your three; the link is ready to share once they are in.`;
         tone = 'ok';
         loadMine();
-      } else { status = r?.error || 'That did not work.'; tone = 'bad'; }
+      } else { status = r?.error || 'That didn’t work.'; tone = 'bad'; }
       drawPanel();
       return;
     }
     if (b.dataset.slCopy) {
       const r = await bridge.openChallenge({ action: 'copy', code: b.dataset.slCopy }).catch(() => null);
-      status = r?.ok ? 'Link copied. Paste it anywhere.' : (r?.error || 'Could not copy.'); tone = r?.ok ? 'ok' : 'bad';
+      status = r?.ok ? 'Copied, go post it.' : (r?.error || 'Couldn’t copy.'); tone = r?.ok ? 'ok' : 'bad';
       drawPanel();
       return;
     }
     if (b.dataset.slCancel) {
       const r = await bridge.openChallenge({ action: 'cancel', code: b.dataset.slCancel }).catch(() => null);
-      status = r?.ok ? 'Taken back.' : (r?.error || 'Could not take it back.'); tone = r?.ok ? 'ok' : 'bad';
+      status = r?.ok ? 'Taken back.' : (r?.error || 'Couldn’t take it back.'); tone = r?.ok ? 'ok' : 'bad';
       loadMine();
     }
   });
@@ -263,7 +263,7 @@
     if (!posted || !s || s.matchId !== posted.matchId || !posted.code || s.verdict === 'void') return;
     const host = document.querySelector('#screen-result .panel');
     if (!host) return;
-    resultRow.innerHTML = `<div><b>Your challenge is live.</b> Anyone with the link plays the same three against your run, unrated. Code <code>${e(posted.code)}</code></div>
+    resultRow.innerHTML = `<div><b>Your challenge is live.</b> Anyone with the link plays the same three against you, unrated. Code <code>${e(posted.code)}</code></div>
       <button type="button" data-sl-copy-result="${e(posted.code)}">Copy challenge link</button>`;
     host.prepend(resultRow);
   });
@@ -271,7 +271,7 @@
     const b = ev.target.closest('[data-sl-copy-result]');
     if (!b) return;
     const r = await bridge.openChallenge({ action: 'copy', code: b.dataset.slCopyResult }).catch(() => null);
-    b.textContent = r?.ok ? 'Copied' : 'Could not copy';
+    b.textContent = r?.ok ? 'Copied' : 'Couldn’t copy';
   });
 
   // ---- session and snapshot --------------------------------------------------------------

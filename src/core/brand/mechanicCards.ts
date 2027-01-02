@@ -46,6 +46,7 @@ import {
   type CardTier,
   type ShareCardOptions,
 } from "./shareCard.ts";
+import { yearCardSvg } from "./yearCard.ts";
 import type { AnyCardInput, CrownCardInput, DailyCardInput, DailyMark, FlagCardInput, MechanicCardInput, ShadowCardInput } from "./shareInput.ts";
 
 // ---------------------------------------------------------------- words
@@ -386,6 +387,7 @@ export function mechanicCardSvg(input: MechanicCardInput, options: ShareCardOpti
 
 /** Any card, result or mechanic, by its kind: the one entry point a caller needs. */
 export function anyCardSvg(input: AnyCardInput, options: ShareCardOptions): string {
+  if (input.kind === "year") return yearCardSvg(input, options);
   return input.kind === "daily" || input.kind === "crown" || input.kind === "flag" || input.kind === "shadow"
     ? mechanicCardSvg(input, options)
     : shareCardSvg(input, options);

@@ -15,7 +15,7 @@ app.whenReady().then(async()=>{
   const fixture=readFileSync('tools/apogee-ui-preview.html','utf8').replace('<script>/* Mixtape:',`<script>window.__mixLaunches=[];window.__mixHandlers=[];window.apogee={onRun:fn=>window.__mixHandlers.push(fn),launchScenario:async name=>{window.__mixLaunches.push(name);return {ok:true};}};/* Mixtape:`);
   assert.ok(fixture.includes('window.__mixHandlers=[]'));
   writeFileSync(join(output,'fixture.html'),fixture);await win.loadFile(join(output,'fixture.html'));await settle();
-  await click('.tab[data-screen="mixtape"]');
+  await run(`openScreen('mixtape')`);
   assert.equal(await run(`document.querySelectorAll('.mix-track').length`),6);
   for(const [width,height] of [[1440,1080],[940,640],[600,900]]) {
     win.setSize(width,height);await settle();
@@ -65,7 +65,7 @@ app.whenReady().then(async()=>{
   assert.equal(await run(`!!document.querySelector('.mix-recap')`),false,'An unplayed set is not filed as a recap');
   await click('[data-mix="start"]');
   for(let i=0;i<3;i++){await run(receive);await settle();}
-  assert.equal(await run(`document.querySelector('.mix-recap h2').textContent`),'That’s a wrap.','Full-set completion');
+  assert.equal(await run(`document.querySelector('.mix-recap h2').textContent`),'That’s the whole set.','Full-set completion');
   assert.equal(await run(`document.querySelectorAll('.mix-burst i').length`),16,'Completion burst accompanies a fully played set');
   await win.webContents.debugger.attach('1.3');await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await click('[data-mix="new"]');await click('[data-mix="start"]');assert.equal(await run(`getComputedStyle(document.querySelector('.mix-record')).animationName`),'none');

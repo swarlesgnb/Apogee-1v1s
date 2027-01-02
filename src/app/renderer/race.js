@@ -49,12 +49,12 @@
     const lanes = view.rounds.map((r, i) => {
       const you = r.you.landed
         ? (r.you.counted
-          ? `<b>${e(fmt(r.you.score))}</b>${Number.isFinite(r.you.delta) ? `<small class="${tone(r.you.delta)}" title="Against your usual: information, not the result">${e(pct(r.you.delta))}</small>` : ''}`
+          ? `<b>${e(fmt(r.you.score))}</b>${Number.isFinite(r.you.delta) ? `<small class="${tone(r.you.delta)}" title="How that compares to your usual. Doesn’t decide the round.">${e(pct(r.you.delta))}</small>` : ''}`
           : '<span class="wait">not counted</span>')
         : '<span class="wait">to play</span>';
       let them;
       if (!r.them.landed) them = `<span class="wait">${view.kind === 'crown' ? '–' : 'not yet'}</span>`;
-      else if (r.them.sealed) them = '<span class="sealed" title="Opens when your run on this scenario lands">sealed</span>';
+      else if (r.them.sealed) them = '<span class="sealed" title="Shows up once you finish your run on this one">sealed</span>';
       else if (r.them.counted === false) them = '<span class="wait">not counted</span>';
       else {
         them = `<b>${e(fmt(r.them.score))}</b>`;
@@ -123,7 +123,7 @@
         <small>${r.scenarios.map(e).join(' · ')}</small>
         <small>Answer within <span class="rc-clock" data-rc-until="${e(r.expiresAt)}">${mmss(Date.parse(r.expiresAt) - t)}</span></small>
         <div class="rc-actions"><button type="button" class="cr-btn primary" data-rc="accept" data-id="${e(r.id)}" ${busy || activeMatch ? 'disabled' : ''}>Accept and play</button><button type="button" class="cr-btn quiet" data-rc="decline" data-id="${e(r.id)}" ${busy ? 'disabled' : ''}>Decline</button></div>
-        ${activeMatch ? '<small>Finish or abandon your current match to accept.</small>' : ''}
+        ${activeMatch ? '<small>Finish or quit your current match to accept.</small>' : ''}
       </div>`).join('');
     const out = races?.outgoing;
     const outgoing = out ? `<div class="rc-item">
@@ -142,17 +142,17 @@
       <div class="rc-field">Band<div class="rc-seg">${bands().map((b) => `<button type="button" data-rc-band="${b.index}" aria-pressed="${b.index === pick.window}">${e(b.name)}</button>`).join('')}</div></div>
       <button type="button" class="cr-btn primary" data-rc="invite" ${busy || !pick.to || !pick.category || pick.window == null || activeMatch ? 'disabled' : ''}>Invite to race</button>` : '';
     const recent = (races?.recent || []).map((r) => `<li><span class="${r.verdict === 'win' ? 'rc-win' : r.verdict === 'loss' ? 'rc-loss' : ''}">${
-      r.verdict === 'win' ? 'Won' : r.verdict === 'loss' ? 'Lost' : r.verdict === 'draw' ? 'Drew' : 'Void'}</span> against ${e(r.opponent.name)} · ${e(r.category)}${r.byForfeit ? ' · did not finish' : ''}</li>`).join('');
+      r.verdict === 'win' ? 'Won' : r.verdict === 'loss' ? 'Lost' : r.verdict === 'draw' ? 'Drew' : 'Void'}</span> against ${e(r.opponent.name)} · ${e(r.category)}${r.byForfeit ? ' · didn’t finish' : ''}</li>`).join('');
     root.innerHTML = `<section class="panel rc-panel" aria-labelledby="rcTitle">
       <div class="phead"><h2 id="rcTitle">Race now</h2><span class="note">unrated</span></div>
       <div class="pbody">
         <div class="rc-col">
-          <p class="rc-lede">You and a friend play the same three scenarios at the same time. Each of their rounds opens on your screen when your run on that scenario lands, so playing second tells you nothing. Invitations wait three minutes.</p>
+          <p class="rc-lede">You and a friend play the same three scenarios at the same time. You only see their score on one after you’ve finished yours, so going second doesn’t help. Invites last three minutes.</p>
           ${incoming}${racing}${outgoing}
           ${recent ? `<ul class="rc-recent">${recent}</ul>` : ''}
         </div>
         <div class="rc-col">
-          ${form || '<p class="rc-lede">One invitation or race at a time.</p>'}
+          ${form || '<p class="rc-lede">One invite or race at a time.</p>'}
           ${message ? `<p class="cr-status ${message.startsWith('!') ? 'bad' : ''}" role="status">${e(message.replace(/^!/, ''))}</p>` : ''}
         </div>
       </div>
@@ -183,7 +183,7 @@
       else if (what === 'decline') r = await bridge.declineRace(id);
       else if (what === 'cancel') r = await bridge.cancelRace(id);
       if (r?.error) message = `!${r.error}`;
-      else if (what === 'invite') message = 'Invitation sent. The race starts when they accept.';
+      else if (what === 'invite') message = 'Invite sent. It starts when they accept.';
       else if (what === 'accept') { message = ''; go('queue'); }
     } finally {
       busy = false;

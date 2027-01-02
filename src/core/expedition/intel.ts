@@ -52,11 +52,11 @@ export function recommendBand(def: ExpeditionDefinition, fit: BandFit[]): Recomm
   for (const [b, f] of fit.entries()) if (f.played >= 3 && f.met / f.played >= .5) band = b;
   if (band < 0) {
     const tried = fit.reduce((n, f) => n + f.played, 0);
-    return { band: 0, reason: tried ? `Your bests meet fewer than half of the targets you have tried. ${def.bands[0]} saves every checkpoint, so nothing is lost by starting there.`
-      : `No runs on these scenarios yet. ${def.bands[0]} saves every checkpoint, so it is the gentlest way in.` };
+    return { band: 0, reason: tried ? `Your bests hit less than half the targets you’ve tried. ${def.bands[0]} saves your checkpoints, so start there.`
+      : `You haven’t played these yet. ${def.bands[0]} saves your checkpoints, so it’s the easiest place to start.` };
   }
   const f = fit[band];
   if (band < def.bands.length - 1 && f.played >= 9 && f.met / f.played >= .8)
-    return { band: band + 1, reason: `Your bests already meet ${f.met} of ${f.played} ${def.bands[band]} targets you have played. ${def.bands[band + 1]} should be a real test.` };
-  return { band, reason: `Your bests meet ${f.met} of the ${f.played} ${def.bands[band]} targets you have played: close enough to reach, far enough to matter.` };
+    return { band: band + 1, reason: `Your bests already hit ${f.met} of the ${f.played} ${def.bands[band]} targets you’ve played. Try ${def.bands[band + 1]}.` };
+  return { band, reason: `Your bests hit ${f.met} of the ${f.played} ${def.bands[band]} targets you’ve played, so this one’s about right.` };
 }

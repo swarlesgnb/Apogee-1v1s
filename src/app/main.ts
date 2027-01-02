@@ -19,6 +19,8 @@ import { createHash } from "node:crypto";
 import { dataFile, setDataDir, sourceDataDir } from "../core/dataDir.ts";
 import { levelFor } from "../core/quests/progression.ts";
 import { recordGhost, recordMatch, rerollQuest, type QuestState, type QuestSync } from "../core/quests/board.ts";
+import { AimService } from "./aimService.ts";
+import { loadAimState, saveAimState } from "./aimStore.ts";
 import { GhostService } from "./ghostService.ts";
 import { ArenaService } from "./arena.ts";
 import { ShareCards } from "./shareCard.ts";
@@ -42,6 +44,7 @@ import { buildSnapshot, type Snapshot } from "../core/report/snapshot.ts";
 import { renderRankSheet } from "../core/report/rankSheet.ts";
 import { DARK_CHROME } from "../core/report/contrast.ts";
 import { scanStatsFolder, type ScenarioHistory } from "../core/history/history.ts";
+import { downloadSavedRuns, SavedHistory } from "../core/history/savedRuns.ts";
 import { isPrimed, primeStatsFolder, saveDiskCache, useDiskCache } from "../core/stats/folderCache.ts";
 import { SignInCancelled, signInWithSteam } from "../core/sync/steamAuth.ts";
 import {
@@ -80,6 +83,7 @@ import {
   SessionUnreachable,
   signIn,
   signOut,
+  supabase,
   type ApogeeSession,
 } from "./session.ts";
 import { candidateStatsFolders, findStatsFolder, statsFolderOverride, watchStatsFolder, type StatsWatcher } from "./watcher.ts";
@@ -229,6 +233,21 @@ const ghost = new GhostService({
   launch: (scenario) => launchKovaaks(scenario),
 });
 
+/** What the account remembers of last year, for the recap (core/history/savedRuns.ts). */
+const savedHistory = new SavedHistory(join(app.getPath("userData"), "cloud-history"), () => state.session?.playerId ?? null);
+
+/**
+ * The aim coach (aimService.ts): what to work on, and the session that works on it. Local
+ * only, and never part of a rating.
+ */
+const aim = new AimService({
+  statsDir: () => state.statsDir,
+  saved: savedHistory,
+  broadcast: (view) => broadcast("apogee:aim", view),
+  store: { load: loadAimState, save: saveAimState },
+  launch: (scenario) => launchKovaaks(scenario),
+});
+
 /**
  * Share cards (shareCard.ts), drawn from main's own record of a result: the settlement as
  * it arrived, or the ghost result as booked. The renderer names a card and a shape, never
@@ -252,6 +271,7 @@ const shareCards = new ShareCards({
   },
   ghost: () => ghost.shareRecord(),
   dailyRecord: () => social.daily.shareRecord(),
+  yearRecord: () => aim.yearRecord(),
   window: () => window,
 });
 
@@ -446,6 +466,12 @@ function startWatching(dir: string): void {
         social.onRun(run);
       } catch (err) {
         console.error("daily run failed:", err);
+      }
+      // So does a practice session in progress.
+      try {
+        aim.onRun(run);
+      } catch (err) {
+        console.error("aim coach run failed:", err);
       }
 
       // If this scenario belongs to the active match, send it for verification without
@@ -719,6 +745,22 @@ async function keepHistoryCurrent(reason: string, only?: string[]): Promise<void
     if (result.errors.length) console.warn(`history upload (${reason}): ${result.errors.join("; ")}`);
   } catch (err) {
     console.warn(`history upload (${reason}): ${friendlyError(err)}`);
+  }
+}
+
+/**
+ * Fetch the account's runs from before this year, once a year, so a recap is not cut short
+ * by a stats folder that was. Tried again on the next way in if it fails.
+ */
+async function keepLastYear(): Promise<void> {
+  const me = state.session?.playerId;
+  const thisYear = new Date(new Date().getFullYear(), 0, 1);
+  if (!me || savedHistory.covers(me, thisYear)) return;
+  try {
+    savedHistory.save(me, await downloadSavedRuns(supabase(), me, thisYear));
+    if (state.session?.playerId === me) broadcast("apogee:aim", aim.view());
+  } catch (err) {
+    console.warn(`last year's saved runs: ${friendlyError(err)}`);
   }
 }
 
@@ -2262,7 +2304,7 @@ async function restoreSignedIn(attempt = 0): Promise<void> {
   }
 
   // Whatever was played while the app was shut.
-  void keepHistoryCurrent("session restored");
+  void keepHistoryCurrent("session restored").then(keepLastYear);
 
   // And the duel board, for the same reason: somebody who was challenged while the
   // app was shut should be told on the way in rather than the next time they think
@@ -2406,6 +2448,31 @@ ipcMain.handle("apogee:expeditionAction", async (_e, action: unknown) => {
   } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
 });
 
+ipcMain.handle("apogee:aim", async () => {
+  await statsRead();
+  try {
+    return { view: aim.view(), theory: aim.theory() };
+  } catch (err) {
+    return { error: friendlyError(err), theory: aim.theory() };
+  }
+});
+ipcMain.handle("apogee:aimAction", async (_e, action: unknown) => {
+  await statsRead();
+  try {
+    return await aim.action(action);
+  } catch (err) {
+    return { error: friendlyError(err) };
+  }
+});
+ipcMain.handle("apogee:aimDebrief", async (_e, rounds: unknown) => {
+  await statsRead();
+  try {
+    return aim.debrief(rounds);
+  } catch (err) {
+    return { error: friendlyError(err), notes: [] };
+  }
+});
+
 ipcMain.handle("apogee:ghost", async () => {
   await statsRead();
   try {
@@ -2479,7 +2546,7 @@ ipcMain.handle("apogee:signIn", async () => {
     void refreshDuels("signed in");
     void queueBoard.refresh("signed in", true);
     void refreshTournaments("signed in");
-    void keepHistoryCurrent("signed in");
+    void keepHistoryCurrent("signed in").then(keepLastYear);
     return { session };
   } catch (err) {
     // Superseded by a newer attempt, or cancelled: the player already knows.

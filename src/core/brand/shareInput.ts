@@ -13,6 +13,7 @@
  */
 
 import type { CardRound, CardTier, ShareCardInput } from "./shareCard.ts";
+import type { YearCardInput } from "./yearCard.ts";
 
 /** The parts of api.ts's SettledMatch a card reads. Structural, so core does not import the app. */
 export interface SettledRecord {
@@ -405,7 +406,7 @@ export interface ShadowCardInput {
 export type MechanicCardInput = DailyCardInput | CrownCardInput | FlagCardInput | ShadowCardInput;
 
 /** Any card the drawing takes: the result cards and the mechanic cards. */
-export type AnyCardInput = ShareCardInput | MechanicCardInput;
+export type AnyCardInput = ShareCardInput | MechanicCardInput | YearCardInput;
 
 export function isMechanicCard(input: AnyCardInput): input is MechanicCardInput {
   return input.kind === "daily" || input.kind === "crown" || input.kind === "flag" || input.kind === "shadow";
@@ -518,7 +519,7 @@ export function shadowCardInput(rec: ShadowRecord, ctx: CardContext): ShadowCard
   };
 }
 
-export const SHARE_SOURCES = ["match", "ghost", "daily", "crown", "flag", "shadow"] as const;
+export const SHARE_SOURCES = ["match", "ghost", "daily", "crown", "flag", "shadow", "year"] as const;
 export const SHARE_LAYOUTS = ["landscape", "portrait"] as const;
 export const SHARE_ACTIONS = ["preview", "copy", "save"] as const;
 
@@ -549,6 +550,7 @@ export function parseShareRequest(raw: unknown): ShareRequest | string {
 export function shareFileName(input: AnyCardInput, headlineText: string): string {
   const slug = headlineText.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "result";
   const day = input.kind === "daily" ? input.date : input.kind === "flag" ? input.answeredAt : input.playedAt;
+  if (input.kind === "year") return `apogee-${input.picture.year}.png`;
   if (input.kind === "daily") return `${day ?? "apogee"}-daily-${input.number}.png`;
   const prefix = input.kind === "ghost" ? "ghost-" : input.kind === "shadow" ? "shadow-" : "";
   return `${day ?? "apogee"}-${prefix}${slug}.png`;
